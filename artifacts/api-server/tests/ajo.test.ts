@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { test, after } from "node:test";
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
+import { rounded, instalmentFee, totalFee } from "../src/lib/ajo/money";
+import { scheduleDates } from "../src/lib/ajo/dates";
+import { command } from "../src/lib/ajo/engine";
+import { workspace, initialise } from "../src/lib/ajo/workspace";
+import { one, type Command, type Policy, type User } from "../src/lib/ajo/types";
+
+const policy: Policy = {
+  equality: "before_fees", feeKind: "none", feeValue: "0", feeCollection: "deduct", feeRecurrence: "cycle", rounding: "nearest_half_up",
+  feeInstalments: "proportional", feeDueRule: "collection", feeDueDate: "", blockOverdueFees: false, allocation: "oldest", instalments: true, lockAt: "first", reversalUnlock: "zero",
+};
+test("fee rounding and cumulative allocation conserve every kobo", () => {
+  assert.equal(rounded(15015n, 10n, "nearest_half_up"), 1502n);
+  assert.equal(rounded(15015n, 10n, "floor"), 1501n);
+  assert.equal(rounded(15015n, 10n, "ceil"), 1502n);
+  const p = { ...policy, feeKind: "fixed" as const, feeValue: "101" };
+  assert.equal(totalFee(10000n, p, 4), 101n);
+  let gross = 0n, fees = 0n;
+  for (const portion of [3333n, 3333n, 3334n]) {
+    const fee = instalmentFee(10000n, 101n, gross, fees, portion, p);
+    gross += portion; fees += fee;
+  }
+  assert.equal(fees, 101n);
+  assert.throws(() => instalmentFee(10000n, 500n, 0n, 0n, 500n, { ...p, feeInstalments: "first" }), /positive cash/);
+});
+test("monthly anchors, explicit dates and calendar validation", () => {
+  assert.deepEqual(scheduleDates({ kind: "monthly", startDate: "2028-01-31", interval: 1, count: 3, dates: [] }), ["2028-01-31", "2028-02-29", "2028-03-31"]);
+  assert.throws(() => scheduleDates({ kind: "custom", startDate: "", interval: 1, count: 2, dates: ["2028-06-01", "2028-06-01"] }), /Duplicate/);
+});
+test("database-backed commands preserve money, permissions, previews, corrections and history", async () => {
+  const c = await pool.connect();
+  await c.query("BEGIN");
+  try {
+    await initialise(c);
+    const user: User = { id: randomUUID(), name: "Isolated test owner", email: `${randomUUID()}@example.test`, role: "owner", status: "active", permissions: [], groupIds: [] };
+    await c.query("INSERT INTO ajo_users (id,name,email,role,status) VALUES ($1,$2,$3,'owner','active')", [user.id, user.name, user.email]);
+    async function apply(input: Omit<Command, "idempotencyKey">) {
+      const cmd: Command = { ...input, idempotencyKey: randomUUID() };
+      const preview = await command(c, user, cmd, true);
+      const result = await command(c, user, { ...cmd, previewId: preview.previewId, acknowledgement: true }, false);
+      return { result, cmd: { ...cmd, previewId: preview.previewId, acknowledgement: true } };
+    }
+    async function rejected(work: () => Promise<unknown>, expression: RegExp) {
+      await c.query("SAVEPOINT rejected_case");
+      await assert.rejects(work, expression);
+      await c.query("ROLLBACK TO SAVEPOINT rejected_case");
+    }
+    const group = (await apply({ action: "create_group", group: { name: "Isolated integrity test", description: "Rolled back after test", amount: "200000", schedule: { kind: "daily", startDate: "2026-01-01", count: 2, interval: 1, dates: [] }, collectionDates: [], policy } })).result.id;
+    const m1 = (await apply({ action: "add_member", groupId: group, member: { name: "Member one", phone: "", notes: "", slot: 1 } })).result.id;
+    const m2 = (await apply({ action: "add_member", groupId: group, member: { name: "Member two", phone: "", notes: "", slot: 2 } })).result.id;
+    await apply({ action: "start_cycle", groupId: group });
+    let state = await workspace(c, user);
+    const cycle = state.cycles.find(t => t.groupId === group)!;
+    assert.equal(state.entitlements.find(t => t.memberId === m1)!.gross, "400000");
+    const receipt = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, amount: "450000", date: "2026-01-01" });
+    state = await workspace(c, user);
+    assert.equal(state.members.find(m => m.id === m1)!.credit, "50000");
+    assert.equal(state.obligations.filter(o => o.memberId === m1 && o.status === "paid").length, 2);
+    const retry = await command(c, user, receipt.cmd, false);
+    assert.equal(retry.id, receipt.result.id);
+    assert.equal((await workspace(c, user)).events.filter(e => e.id === receipt.result.id).length, 1);
+    const entitlement = state.entitlements.find(t => t.memberId === m1)!;
+    const staff: User = { ...user, id: randomUUID(), email: `${randomUUID()}@example.test`, role: "staff", groupIds: [group], permissions: ["view", "confirm_payouts"] };
+    await c.query("INSERT INTO ajo_users (id,name,email,role,status,permissions,group_ids) VALUES ($1,$2,$3,$4,'active',$5,$6)", [staff.id, staff.name, staff.email, staff.role, staff.permissions, staff.groupIds]);
+    await rejected(() => command(c, staff, { action: "record_payout", groupId: group, memberId: m1, relatedId: entitlement.id, amount: "100000", date: "2026-01-01", idempotencyKey: randomUUID() }, true), /shortfall/);
+    const partial = await apply({ action: "record_payout", groupId: group, memberId: m1, relatedId: entitlement.id, amount: "100000", date: "2026-01-01" });
+    state = await workspace(c, user);
+    assert.equal(state.entitlements.find(t => t.id === entitlement.id)!.status, "partly_paid");
+    assert.equal(state.entitlements.find(t => t.id === entitlement.id)!.locked, true);
+    assert.equal(state.entitlements.find(t => t.memberId === m2)!.status, "pending");
+    await rejected(() => command(c, user, { action: "assign_slot", groupId: group, memberId: m1, slot: 2, idempotencyKey: randomUUID() }, true), /recipient|equal|locked/);
+    await apply({ action: "reverse_payout", groupId: group, memberId: m1, relatedId: partial.result.id, reason: "Receipt entered in error", date: "2026-01-01" });
+    state = await workspace(c, user);
+    assert.equal(state.entitlements.find(t => t.id === entitlement.id)!.paid, "0");
+    assert.equal(state.entitlements.find(t => t.id === entitlement.id)!.locked, false);
+    assert.equal(state.events.find(e => e.id === partial.result.id)!.reversed, true);
+    await rejected(() => command(c, user, { action: "cancel_receipt", groupId: group, memberId: m1, relatedId: receipt.result.id, reason: "Recorded by mistake", idempotencyKey: randomUUID() }, true), /covered dates/);
+    const allocations = state.allocations.filter(a => a.receiptId === receipt.result.id && !a.reversed);
+    await apply({ action: "correct_allocation", groupId: group, memberId: m1, selectedIds: allocations.map(a => a.id), reason: "Correct allocation dates" });
+    state = await workspace(c, user);
+    assert.equal(state.members.find(m => m.id === m1)!.credit, "450000");
+    await apply({ action: "cancel_receipt", groupId: group, memberId: m1, relatedId: receipt.result.id, reason: "No actual transfer occurred" });
+    state = await workspace(c, user);
+    assert.equal(state.members.find(m => m.id === m1)!.credit, "0");
+    assert.equal(state.obligations.filter(o => o.memberId === m1 && o.status === "unpaid").length, 2);
+    const staleCmd: Command = { action: "suspend_member", groupId: group, memberId: m2, reason: "Review access", idempotencyKey: randomUUID() };
+    const stalePreview = await command(c, user, staleCmd, true);
+    await apply({ action: "update_member", groupId: group, memberId: m2, member: { name: "Member two edited", phone: "", notes: "", slot: 2 } });
+    await rejected(() => command(c, user, { ...staleCmd, previewId: stalePreview.previewId, acknowledgement: true }, false), /stale/);
+    const incoming = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, amount: "450000", date: "2026-01-01" });
+    state = await workspace(c, user);
+    assert.equal(state.members.find(m => m.id === m1)!.credit, "50000");
+    await apply({ action: "credit_settlement", groupId: group, memberId: m1, relatedId: incoming.result.id, amount: "50000", choice: "refund", reason: "Owner approved a verified refund" });
+    state = await workspace(c, user);
+    assert.equal(state.members.find(m => m.id === m1)!.credit, "0", "approved but unreturned credit is held, not available to spend");
+    await rejected(() => command(c, user, { action: "record_refund", groupId: group, memberId: m1, relatedId: incoming.result.id, amount: "50001", date: "2026-01-01", reason: "Test rejected over-refund", idempotencyKey: randomUUID() }, true), /unused credit|approved refund|insufficient/);
+    await apply({ action: "record_refund", groupId: group, memberId: m1, relatedId: incoming.result.id, amount: "50000", date: "2026-01-01", reason: "The approved amount was actually returned" });
+    await rejected(() => command(c, user, { action: "record_refund", groupId: group, memberId: m1, relatedId: incoming.result.id, amount: "1", date: "2026-01-01", reason: "No approval remains", idempotencyKey: randomUUID() }, true), /approved refund/);
+    const batch = await apply({ action: "bulk_receipts", groupId: group, choice: "combined", date: "2026-01-02", amount: "500000", memberAmounts: [{ memberId: m1, amount: "100000" }, { memberId: m2, amount: "400000" }], reason: "One reviewed combined transfer" });
+    state = await workspace(c, user);
+    const batchRows = state.events.filter(e => e.batchId === batch.result.id);
+    assert.equal(batchRows.length, 2);
+    assert.equal(batchRows.reduce((a, e) => a + BigInt(e.amount), 0n), 500000n);
+    const batchRecord = await one(c, "SELECT choice,total::text FROM ajo_receipt_batches WHERE id=$1", [batch.result.id]);
+    assert.equal(batchRecord.choice, "combined");
+    assert.equal(batchRecord.total, "500000");
+    const newEntitlement = state.entitlements.find(t => t.memberId === m1)!;
+    const partialAgain = await apply({ action: "record_payout", groupId: group, memberId: m1, relatedId: newEntitlement.id, amount: "100000", date: "2026-01-02" });
+    await apply({ action: "return_payout", groupId: group, memberId: m1, relatedId: partialAgain.result.id, amount: "30000", date: "2026-01-02", reason: "Recipient actually returned part of the cash" });
+    state = await workspace(c, user);
+    assert.equal(state.entitlements.find(t => t.id === newEntitlement.id)!.paid, "70000");
+    assert.equal(state.events.find(e => e.id === partialAgain.result.id)!.reversed, false, "A partial actual return does not erase the original payment.");
+    assert.ok(state.events.length > 2);
+    assert.ok(state.activity.length > 3);
+    const outsider: User = { ...staff, groupIds: [] };
+    await c.query("UPDATE ajo_users SET group_ids='{}' WHERE id=$1", [staff.id]);
+    assert.equal((await workspace(c, outsider)).groups.length, 0);
+  } finally {
+    await c.query("ROLLBACK");
+    c.release();
+  }
+});
+after(async () => { await pool.end(); });

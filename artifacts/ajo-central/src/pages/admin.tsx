@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { Copy, Pencil, ShieldCheck, UserPlus } from 'lucide-react';
+import type { AjoUser } from '@workspace/api-client-react';
+import { useWs } from '@/lib/ws';
+import { PERMISSIONS, can, isOwner, roleLabel } from '@/lib/access';
+import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status } from '@/components/ajo';
+import { useCommand } from '@/components/command';
+
+function StaffForm({ staff, onClose }: { staff?: AjoUser; onClose: () => void }) {
+  const ws = useWs();
+  const me = ws.user;
+  const [name, setName] = useState(staff?.name ?? '');
+  const [email, setEmail] = useState(staff?.email ?? '');
+  const [role, setRole] = useState<string>(staff?.role ?? '');
+  const [status, setStatus] = useState<string>(staff?.status ?? 'invited');
+  const [perms, setPerms] = useState<string[]>(staff?.permissions ?? []);
+  const [groups, setGroups] = useState<string[]>(staff?.groupIds ?? []);
+  const [reason, setReason] = useState('');
+  const owner = isOwner(me);
+  const mayGrant = (k: string) => owner || me.permissions.includes(k);
+  const toggle = (list: string[], set: (v: string[]) => void, id: string, on: boolean) => set(on ? [...list, id] : list.filter((x) => x !== id));
+  return (
+    <ActionForm title={staff ? `Update ${staff.name}` : 'Invite a staff member'} onClose={onClose} wide
+      intro="Powers are off until ticked. The person sees only the groups ticked below. They must sign up with this exact email address."
+      build={() => {
+        if (!name.trim()) return 'Enter the name.';
+        if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Enter a valid email address.';
+        if (role !== 'admin' && role !== 'staff') return 'Choose administrator or staff.';
+        if (!groups.length) return 'Tick at least one group this person may see.';
+        if (perms.some((p) => !mayGrant(p))) return 'You cannot grant a power you do not hold yourself.';
+        if (staff && reason.trim().length < 4) return 'Write a short reason for this change.';
+        const user = { id: staff?.id ?? '', name: name.trim(), email: email.trim().toLowerCase(), role, status: staff ? status : 'invited', permissions: perms, groupIds: groups } as AjoUser;
+        return { action: staff ? 'update_staff' : 'invite_staff', staff: user, reason: reason.trim() || undefined };
+      }}>
+      <div className="ajo-form-row">
+        <Field id="st-name" label="Name"><input id="st-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="input-staff-name" /></Field>
+        <Field id="st-email" label="Email address"><input id="st-email" type="email" value={email} disabled={!!staff} onChange={(e) => setEmail(e.target.value)} data-testid="input-staff-email" /></Field>
+      </div>
+      <div className="ajo-form-row">
+        <Field id="st-role" label="Role"><select id="st-role" value={role} onChange={(e) => setRole(e.target.value)} data-testid="select-staff-role"><option value="">Choose...</option><option value="admin">Administrator</option><option value="staff">Staff</option></select></Field>
+        {staff && <Field id="st-status" label="Access"><select id="st-status" value={status} onChange={(e) => setStatus(e.target.value)} data-testid="select-staff-status"><option value="invited">Invited, not yet signed up</option><option value="active">Active</option><option value="suspended">Suspended (cannot sign in to the book)</option></select></Field>}
+      </div>
+      <div className="ajo-field"><label>Groups this person can see</label>
+        {ws.groups.length === 0 ? <p className="ajo-help">No groups yet.</p> : ws.groups.map((g) => (
+          <label key={g.id} className="ajo-permission" style={{ display: 'flex', gap: 10, padding: '6px 0' }}><input type="checkbox" checked={groups.includes(g.id)} onChange={(e) => toggle(groups, setGroups, g.id, e.target.checked)} data-testid={`checkbox-staff-group-${g.id}`} /><span>{g.name}</span></label>))}
+      </div>
+      <div className="ajo-field"><label>Powers</label>
+        {PERMISSIONS.map((p) => { const off = !mayGrant(p.key) || (p.key === 'shortfall_payouts' && role === 'staff'); return (
+          <label key={p.key} className="ajo-permission" style={{ display: 'flex', gap: 10, padding: '7px 0', opacity: off ? 0.55 : 1 }}>
+            <input type="checkbox" disabled={off} checked={perms.includes(p.key)} onChange={(e) => toggle(perms, setPerms, p.key, e.target.checked)} data-testid={`checkbox-perm-${p.key}`} />
+            <span><b>{p.label}</b><br /><small className="ajo-help">{p.detail}{off && !mayGrant(p.key) ? ' You do not hold this power.' : ''}</small></span>
+          </label>); })}
+      </div>
+      {staff && <ReasonField value={reason} onChange={setReason} />}
+    </ActionForm>
+  );
+}
+
+export function AdministratorsPage() {
+  const ws = useWs();
+  const [form, setForm] = useState<AjoUser | 'new' | null>(null);
+  const manage = can(ws.user, 'manage_staff');
+  const list = [...ws.administrators].sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.name.localeCompare(b.name)));
+  return (
+    <>
+      <PageHead title="Administrators" subtitle="Invite-only. Every person gets explicit powers and explicit groups."
+        actions={manage ? <button className="ajo-btn" onClick={() => setForm('new')} data-testid="button-invite-staff"><UserPlus size={17} />Invite</button> : undefined} />
+      {list.length === 0 ? <div className="ajo-card"><Empty title="Nobody listed" /></div> : (
+        <div className="ajo-table-wrap"><table className="ajo-table">
+          <thead><tr><th>Name</th><th>Role</th><th>Groups</th><th>Powers</th><th>Access</th><th><span className="sr-only">Action</span></th></tr></thead>
+          <tbody>{list.map((u) => (
+            <tr key={u.id} data-testid={`row-staff-${u.id}`}>
+              <td><div className="ajo-row-title">{u.name}</div><div className="ajo-row-detail">{u.email}</div></td>
+              <td>{u.role === 'owner' ? <Status kind="good">Owner</Status> : roleLabel(u.role)}</td>
+              <td>{u.role === 'owner' ? 'All' : u.groupIds.length}</td>
+              <td>{u.role === 'owner' ? 'All' : u.permissions.length}</td>
+              <td><Status kind={u.status === 'active' ? 'good' : u.status === 'invited' ? 'warn' : 'bad'}>{humanStatus(u.status)}</Status></td>
+              <td>{u.role === 'owner' ? <span className="ajo-help"><ShieldCheck size={14} style={{ verticalAlign: 'middle' }} /> Protected</span> : manage && u.id !== ws.user.id && <button className="ajo-btn small soft" onClick={() => setForm(u)} data-testid={`button-edit-staff-${u.id}`}><Pencil size={15} />Change</button>}</td>
+            </tr>))}</tbody>
+        </table></div>
+      )}
+      <p className="ajo-help" style={{ marginTop: 12 }}>The owner account is set up by the system from a nominated email and cannot be changed or removed here.</p>
+      {form && <StaffForm staff={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
+    </>
+  );
+}
+
+function humanStatus(s: string) { return s === 'active' ? 'Active' : s === 'invited' ? 'Invited' : 'Suspended'; }
+
+export function SettingsPage() {
+  const ws = useWs();
+  const run = useCommand();
+  const owner = isOwner(ws.user);
+  const [businessName, setBusinessName] = useState(ws.settings.businessName);
+  const [contributionMessage, setCM] = useState(ws.settings.contributionMessage);
+  const [payoutMessage, setPM] = useState(ws.settings.payoutMessage);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState('');
+  const copy = async (k: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopied(k); } catch { setErr('Copying is blocked by this browser. Select the text and copy it by hand.'); } };
+  const save = async () => {
+    if (!businessName.trim()) { setErr('Enter the business name.'); return; }
+    setErr(''); setBusy(true);
+    await run({ action: 'save_settings', settings: { ...ws.settings, businessName: businessName.trim(), contributionMessage, payoutMessage } }, { title: 'Save settings' });
+    setBusy(false);
+  };
+  return (
+    <>
+      <PageHead title="Settings" subtitle="Naira only. Dates use Lagos time." />
+      <section className="ajo-card ajo-form">
+        <Field id="s-name" label="Business name"><input id="s-name" value={businessName} disabled={!owner} onChange={(e) => setBusinessName(e.target.value)} data-testid="input-business-name" /></Field>
+        <div className="ajo-form-row"><Field id="s-cur" label="Currency"><input id="s-cur" value="Nigerian naira (NGN)" disabled /></Field><Field id="s-tz" label="Time zone"><input id="s-tz" value="Africa/Lagos" disabled /></Field></div>
+        {([['c', 'Contribution reminder message', contributionMessage, setCM], ['p', 'Payout message', payoutMessage, setPM]] as const).map(([k, label, v, set]) => (
+          <Field key={k} id={`s-msg-${k}`} label={label} help="Copy and send it yourself. The app does not send messages.">
+            <textarea id={`s-msg-${k}`} value={v} disabled={!owner} onChange={(e) => set(e.target.value)} data-testid={`input-message-${k}`} />
+            <button type="button" className="ajo-btn small secondary" style={{ marginTop: 8, width: 'fit-content' }} onClick={() => copy(k, v)} data-testid={`button-copy-${k}`}><Copy size={15} />{copied === k ? 'Copied' : 'Copy message'}</button>
+          </Field>
+        ))}
+        {err && <div className="ajo-notice error" role="alert">{err}</div>}
+        {owner ? <div className="ajo-actions"><button className="ajo-btn" onClick={save} disabled={busy} data-testid="button-save-settings">{busy ? 'Checking...' : 'Check before saving'}</button></div> : <p className="ajo-help">Only the owner can change settings.</p>}
+      </section>
+      <section className="ajo-card ajo-section">
+        <SectionHead title="Backups" />
+        <div className="ajo-notice warn">No backup or test restore has been verified from inside this app. Do not treat the book as backed up until the owner has confirmed a restore with the hosting provider.</div>
+      </section>
+    </>
+  );
+}

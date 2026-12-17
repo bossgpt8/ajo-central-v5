@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "w4Aeh7F319NrJUL21YeQE"
+uri = "file://docs/ajo-central/review.html"
+type = "html"
+title = "AJO CENTRAL — Approved Planning and Rules"
+description = "Updated planning package containing all approved rules, the resolved decision register, email-and-password sign-in and the implementation roadmap. No live application has been built."
+logical_id = "75f10a07-3d1c-4c10-a40f-f553842ea6a0"
+content_hash = "sha256:acc9d2faadfa33bcdf02292e7356c875d9c8e964e16ee2b1ae5f69209f025f06"
+size = 120517
+mtime_ms = 1795653688198
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:e2d93df2-0978-423a-a115-231192bef830/75f10a07-3d1c-4c10-a40f-f553842ea6a0/e56f4b65-7717-4548-a47e-59e9737b6048"
+storage_version_token = "1795653701822711"
+content_type = "text/html"

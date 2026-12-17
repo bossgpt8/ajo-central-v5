@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "AJO CENTRAL"
+description = "A secured, invite-only operator app for Nigerian rotating savings groups, manual contributions, shared collection turns, payouts and auditable owner controls."
+version = "1.0.0"
+id = "artifacts/ajo-central"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22774
+
+[services.development]
+run = "pnpm --filter @workspace/ajo-central run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ajo-central", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/ajo-central/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22774"
+BASE_PATH = "/"

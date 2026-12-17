@@ -1,0 +1,355 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /ajo/workspace:
+    get:
+      operationId: getAjoWorkspace
+      summary: Current authorised workspace, real records and scoped summaries
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoWorkspace" }
+  /ajo/preview:
+    post:
+      operationId: previewAjoCommand
+      summary: Validate and preview a command without applying financial changes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AjoCommandInput" }
+      responses:
+        "200":
+          description: Reviewed effects and confirmation token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoPreview" }
+  /ajo/commands:
+    post:
+      operationId: executeAjoCommand
+      summary: Confirm a previously previewed command transactionally
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AjoCommandInput" }
+      responses:
+        "200":
+          description: Saved command
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoCommandResult" }
+  /ajo/export:
+    get:
+      operationId: exportAjoReport
+      summary: Export scope-checked source events with CSV formula protection
+      parameters:
+        - { name: groupId, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: CSV download
+          content:
+            text/csv:
+              schema: { type: string }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AjoUser:
+      type: object
+      required: [id, name, email, role, status, permissions, groupIds]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, staff] }
+        status: { type: string, enum: [invited, active, suspended] }
+        permissions: { type: array, items: { type: string } }
+        groupIds: { type: array, items: { type: string } }
+    AjoSchedule:
+      type: object
+      required: [kind, startDate, interval, count, dates]
+      properties:
+        kind: { type: string, enum: [daily, weekly, monthly, interval, custom] }
+        startDate: { type: string }
+        interval: { type: integer, minimum: 1, maximum: 366 }
+        count: { type: integer, minimum: 1, maximum: 366 }
+        dates: { type: array, items: { type: string } }
+    AjoPolicy:
+      type: object
+      required: [equality, feeKind, feeValue, feeCollection, feeRecurrence, rounding, feeInstalments, feeDueRule, feeDueDate, blockOverdueFees, allocation, instalments, lockAt, reversalUnlock]
+      properties:
+        equality: { type: string, enum: [before_fees, after_fees] }
+        feeKind: { type: string, enum: [none, fixed, percentage] }
+        feeValue: { type: string, description: "Fixed kobo or percentage in basis points, integer string" }
+        feeCollection: { type: string, enum: [separate, deduct] }
+        feeRecurrence: { type: string, enum: [cycle, period] }
+        rounding: { type: string, enum: [nearest_half_up, floor, ceil] }
+        feeInstalments: { type: string, enum: [first, proportional] }
+        feeDueRule: { type: string, enum: [joining, contribution, collection, custom] }
+        feeDueDate: { type: string }
+        blockOverdueFees: { type: boolean }
+        allocation: { type: string, enum: [oldest, selected] }
+        instalments: { type: boolean }
+        lockAt: { type: string, enum: [first, full] }
+        reversalUnlock: { type: string, enum: [owner, zero] }
+    AjoGroupInput:
+      type: object
+      required: [name, description, amount, schedule, collectionDates, policy]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        amount: { type: string, pattern: "^[1-9][0-9]*$" }
+        schedule: { $ref: "#/components/schemas/AjoSchedule" }
+        collectionDates: { type: array, items: { type: string } }
+        policy: { $ref: "#/components/schemas/AjoPolicy" }
+    AjoGroup:
+      allOf:
+        - { $ref: "#/components/schemas/AjoGroupInput" }
+        - type: object
+          required: [id, status, revision, createdAt]
+          properties:
+            id: { type: string }
+            status: { type: string, enum: [draft, active, paused, closed, archived] }
+            revision: { type: integer }
+            createdAt: { type: string }
+    AjoMemberInput:
+      type: object
+      required: [name, phone, notes, slot]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, maxLength: 40 }
+        notes: { type: string, maxLength: 2000 }
+        slot: { type: integer, minimum: 1, maximum: 366 }
+        personId: { type: string }
+    AjoMember:
+      allOf:
+        - { $ref: "#/components/schemas/AjoMemberInput" }
+        - type: object
+          required: [id, groupId, personId, status, credit, joinedAt, requiresClearance]
+          properties:
+            id: { type: string }
+            groupId: { type: string }
+            personId: { type: string }
+            status: { type: string, enum: [active, suspended, exited] }
+            credit: { type: string }
+            joinedAt: { type: string }
+            requiresClearance: { type: boolean }
+    AjoCycle:
+      type: object
+      required: [id, groupId, number, status, contributionDates, collectionDates, createdAt]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        number: { type: integer }
+        status: { type: string, enum: [active, completed] }
+        contributionDates: { type: array, items: { type: string } }
+        collectionDates: { type: array, items: { type: string } }
+        createdAt: { type: string }
+    AjoObligation:
+      type: object
+      required: [id, groupId, cycleId, memberId, dueDate, amount, covered, status]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        cycleId: { type: string }
+        memberId: { type: string }
+        dueDate: { type: string }
+        amount: { type: string }
+        covered: { type: string }
+        status: { type: string, enum: [paid, held, unpaid, waived] }
+    AjoEntitlement:
+      type: object
+      required: [id, groupId, cycleId, memberId, slot, collectionDate, gross, fee, net, paid, feeDeducted, locked, status]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        cycleId: { type: string }
+        memberId: { type: string }
+        slot: { type: integer }
+        collectionDate: { type: string }
+        gross: { type: string }
+        fee: { type: string }
+        net: { type: string }
+        paid: { type: string }
+        feeDeducted: { type: string }
+        locked: { type: boolean }
+        status: { type: string, enum: [pending, partly_paid, paid, exited_settled] }
+    AjoEvent:
+      type: object
+      required: [id, groupId, memberId, cycleId, kind, amount, fee, date, actor, reason, relatedId, reversed, createdAt, batchId, reversalOf]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        memberId: { type: string }
+        cycleId: { type: string }
+        kind: { type: string }
+        amount: { type: string }
+        fee: { type: string }
+        date: { type: string }
+        actor: { type: string }
+        reason: { type: string }
+        relatedId: { type: string }
+        reversed: { type: boolean }
+        createdAt: { type: string }
+        batchId: { type: string }
+        reversalOf: { type: string }
+    AjoAllocation:
+      type: object
+      required: [id, groupId, receiptId, obligationId, memberId, amount, reversed]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        receiptId: { type: string }
+        obligationId: { type: string }
+        memberId: { type: string }
+        amount: { type: string }
+        reversed: { type: boolean }
+    AjoFeeDue:
+      type: object
+      required: [id, groupId, cycleId, memberId, dueDate, amount, paid]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        cycleId: { type: string }
+        memberId: { type: string }
+        dueDate: { type: string }
+        amount: { type: string }
+        paid: { type: string }
+    AjoActivity:
+      type: object
+      required: [id, groupId, actor, action, reason, before, after, createdAt]
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        actor: { type: string }
+        action: { type: string }
+        reason: { type: string }
+        before: { type: string }
+        after: { type: string }
+        createdAt: { type: string }
+    AjoSettings:
+      type: object
+      required: [businessName, currency, timezone, contributionMessage, payoutMessage]
+      properties:
+        businessName: { type: string }
+        currency: { type: string, enum: [NGN] }
+        timezone: { type: string, enum: [Africa/Lagos] }
+        contributionMessage: { type: string }
+        payoutMessage: { type: string }
+    AjoSummary:
+      type: object
+      required: [expected, received, coverage, overdue, credit, payouts, pendingPayouts, feesReceived]
+      properties:
+        expected: { type: string }
+        received: { type: string }
+        coverage: { type: string }
+        overdue: { type: string }
+        credit: { type: string }
+        payouts: { type: string }
+        pendingPayouts: { type: string }
+        feesReceived: { type: string }
+    AjoWorkspace:
+      type: object
+      required: [user, today, summary, groups, members, cycles, obligations, entitlements, events, allocations, fees, activity, administrators, settings]
+      properties:
+        user: { $ref: "#/components/schemas/AjoUser" }
+        today: { type: string }
+        summary: { $ref: "#/components/schemas/AjoSummary" }
+        groups: { type: array, items: { $ref: "#/components/schemas/AjoGroup" } }
+        members: { type: array, items: { $ref: "#/components/schemas/AjoMember" } }
+        cycles: { type: array, items: { $ref: "#/components/schemas/AjoCycle" } }
+        obligations: { type: array, items: { $ref: "#/components/schemas/AjoObligation" } }
+        entitlements: { type: array, items: { $ref: "#/components/schemas/AjoEntitlement" } }
+        events: { type: array, items: { $ref: "#/components/schemas/AjoEvent" } }
+        allocations: { type: array, items: { $ref: "#/components/schemas/AjoAllocation" } }
+        fees: { type: array, items: { $ref: "#/components/schemas/AjoFeeDue" } }
+        activity: { type: array, items: { $ref: "#/components/schemas/AjoActivity" } }
+        administrators: { type: array, items: { $ref: "#/components/schemas/AjoUser" } }
+        settings: { $ref: "#/components/schemas/AjoSettings" }
+    AjoMemberAmount:
+      type: object
+      required: [memberId, amount]
+      properties:
+        memberId: { type: string }
+        amount: { type: string }
+    AjoCommandInput:
+      type: object
+      required: [action, idempotencyKey]
+      properties:
+        action:
+          type: string
+          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot]
+        idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
+        previewId: { type: string }
+        groupId: { type: string }
+        memberId: { type: string }
+        cycleId: { type: string }
+        relatedId: { type: string }
+        targetGroupId: { type: string }
+        reason: { type: string, maxLength: 2000 }
+        amount: { type: string, pattern: "^[0-9]+$" }
+        date: { type: string }
+        effectiveDate: { type: string }
+        choice: { type: string }
+        acknowledgement: { type: boolean }
+        requiresClearance: { type: boolean }
+        keepContributions: { type: boolean }
+        slot: { type: integer }
+        shiftDays: { type: integer }
+        selectedIds: { type: array, items: { type: string } }
+        memberAmounts: { type: array, items: { $ref: "#/components/schemas/AjoMemberAmount" } }
+        feePeriods: { type: array, items: { type: string } }
+        feeOverride: { type: string }
+        group: { $ref: "#/components/schemas/AjoGroupInput" }
+        member: { $ref: "#/components/schemas/AjoMemberInput" }
+        staff: { $ref: "#/components/schemas/AjoUser" }
+        settings: { $ref: "#/components/schemas/AjoSettings" }
+    AjoPreview:
+      type: object
+      required: [previewId, summary, effects, warnings, expiresAt]
+      properties:
+        previewId: { type: string }
+        summary: { type: string }
+        effects: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string } }
+        expiresAt: { type: string }
+    AjoCommandResult:
+      type: object
+      required: [id, message]
+      properties:
+        id: { type: string }
+        message: { type: string }
+
