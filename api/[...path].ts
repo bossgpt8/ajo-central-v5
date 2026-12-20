@@ -6,8 +6,6 @@ export default async function apiHandler(
 ): Promise<void> {
   // Vercel loads this function as CommonJS; import() is required for the ESM bundle.
   // @ts-ignore The generated bundle intentionally has no TypeScript declaration file.
-  const { default: handler } = (await import(
-    "../artifacts/api-server/dist/vercel.mjs"
-  )) as { default: NodeApiHandler };
+  const { default: handler } = (await import("../artifacts/api-server/dist/vercel.mjs")) as { default: NodeApiHandler };
   await handler(req, res);
 }
