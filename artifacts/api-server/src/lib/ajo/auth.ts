@@ -4,11 +4,10 @@ import { pool } from "@workspace/db";
 import { rows, ensure, type Client, type User } from "./types";
 import { initialise } from "./workspace";
 import { transaction } from "./engine";
-import type { DecodedIdToken } from "firebase-admin/auth";
 import {
-  FirebaseAdminConfigurationError,
-  getFirebaseAdminAuth,
-} from "../firebase-admin";
+  FirebaseTokenRejectedError,
+  verifyFirebaseIdToken,
+} from "../firebase-token";
 
 export async function bootstrapOwner() {
   await transaction(async c => {
@@ -94,17 +93,18 @@ export const requireAjoUser: RequestHandler = async (req, res, next): Promise<vo
     return;
   }
 
-  let decoded: DecodedIdToken;
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (!projectId) {
+    req.log.error("Firebase project ID is not configured");
+    res.status(503).json({ error: "Sign-in is not configured for this deployment." });
+    return;
+  }
+
+  let decoded;
   try {
-    decoded = await getFirebaseAdminAuth().verifyIdToken(match[1]!);
+    decoded = await verifyFirebaseIdToken(match[1]!, projectId);
   } catch (error) {
-    if (error instanceof FirebaseAdminConfigurationError) {
-      req.log.error({ err: error }, "Firebase Authentication is not configured");
-      res.status(503).json({ error: "Sign-in is not configured for this deployment." });
-      return;
-    }
-    const code = (error as { code?: string } | null)?.code;
-    if (code === "auth/argument-error" || code === "auth/id-token-expired" || code === "auth/invalid-id-token") {
+    if (error instanceof FirebaseTokenRejectedError) {
       res.status(401).json({ error: "Your sign-in has ended. Sign in again." });
       return;
     }
@@ -113,8 +113,10 @@ export const requireAjoUser: RequestHandler = async (req, res, next): Promise<vo
     return;
   }
 
-  const identityId = decoded.uid;
-  const email = decoded.email?.trim().toLowerCase();
+  const identityId = decoded.sub;
+  const email = typeof decoded.email === "string"
+    ? decoded.email.trim().toLowerCase()
+    : undefined;
   if (!email || decoded.email_verified !== true) {
     res.status(403).json({
       error: "Verify your email address before using AJO CENTRAL.",
