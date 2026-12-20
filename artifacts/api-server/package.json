@@ -18,7 +18,7 @@
     "drizzle-orm": "catalog:",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
-    "firebase-admin": "^14.7.0",
+    "firebase-admin": "^13.10.0",
     "helmet": "^8.3.0",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0",
