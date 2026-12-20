@@ -28,10 +28,10 @@ export default function Landing() {
           <div className="ajo-login-card">
             <div className="ajo-small-caps">Invite only</div>
             <h2 style={{ font: "600 30px/1.15 'Newsreader', serif", margin: '8px 0 10px' }}>Open your savings book</h2>
-            <p className="ajo-subtitle" style={{ marginBottom: 20 }}>Sign in with the email address the owner invited. If you have not been invited, creating an account will not show any records.</p>
+            <p className="ajo-subtitle" style={{ marginBottom: 20 }}>Sign in with your invited email. New accounts must verify that email and receive owner approval before any records appear.</p>
             <div className="ajo-form">
               <Link href="/sign-in" className="ajo-btn" data-testid="link-sign-in">Sign in with email</Link>
-              <Link href="/sign-up" className="ajo-btn secondary" data-testid="link-sign-up">I was invited: create my password</Link>
+              <Link href="/sign-up" className="ajo-btn secondary" data-testid="link-sign-up">I was invited: create my sign-in</Link>
             </div>
             <div className="ajo-notice" style={{ marginTop: 20 }}><LockKeyhole size={18} style={{ flexShrink: 0 }} /><span>Forgot your password? Use the reset option on the sign-in page. The owner will never ask you to share a password.</span></div>
           </div>

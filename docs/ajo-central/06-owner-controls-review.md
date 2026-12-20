@@ -51,14 +51,10 @@ Review full-payment and instalment scenarios, remaining balances, owner/authoris
 
 Part payment must not complete a member's payout or the cycle. Reversing a record is not proof of money being returned. Changing collection numbers must not create a second entitlement or silently make member payouts unequal.
 
-## Approved policies still needing implementation
+## Historical implementation status
 
-All the previously listed policy cases have now been answered in the consolidated form. See `07-approved-rules.md` for the exact approved wording covering instalment fee allocation, corrections and refunds, underpayments, joining and departure fairness, top-ups and credit, pauses, calendar edge cases, permissions, backups and owner onboarding.
+This section describes the state at the time of the original design review. The policy questions have since been answered and the live V5 application has since been built. See `07-approved-rules.md` for the approved wording and `08-live-release-checklist.md` for current implementation status.
 
-Verified email and password is the approved sign-in method. The preview's login entry is still not real authentication.
+V5 uses Firebase email/password authentication with verified email and owner-approved linking for invited accounts. The prototype screens in this review remain illustrative and are not used as the live application.
 
-Existing screens may still show these cases as pending because they have not yet been revised to implement the newly approved policies. That is a design/implementation gap, not an unanswered business question. No live behaviour is implied by this document update.
-
-## What this approval would mean
-
-The policy form confirms the rules, not implementation or release. Live implementation, publishing, a GitHub push and sending messages were not authorised by that form.
+This design review does not verify production configuration, database readiness, publishing or GitHub status. Follow `09-vercel-deployment.md` for Vercel setup and launch checks.

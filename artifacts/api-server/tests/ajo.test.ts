@@ -5,6 +5,7 @@ import { pool } from "@workspace/db";
 import { rounded, instalmentFee, totalFee } from "../src/lib/ajo/money";
 import { scheduleDates } from "../src/lib/ajo/dates";
 import { command } from "../src/lib/ajo/engine";
+import { resolveFirebaseAccount } from "../src/lib/ajo/auth";
 import { workspace, initialise } from "../src/lib/ajo/workspace";
 import { one, type Command, type Policy, type User } from "../src/lib/ajo/types";
 
@@ -32,11 +33,26 @@ test("monthly anchors, explicit dates and calendar validation", () => {
 });
 test("database-backed commands preserve money, permissions, previews, corrections and history", async () => {
   const c = await pool.connect();
+  const previousOwnerEmail = process.env.AJO_OWNER_EMAIL;
   await c.query("BEGIN");
   try {
     await initialise(c);
     const user: User = { id: randomUUID(), name: "Isolated test owner", email: `${randomUUID()}@example.test`, role: "owner", status: "active", permissions: [], groupIds: [] };
     await c.query("INSERT INTO ajo_users (id,name,email,role,status) VALUES ($1,$2,$3,'owner','active')", [user.id, user.name, user.email]);
+    process.env.AJO_OWNER_EMAIL = user.email;
+    await c.query("UPDATE ajo_users SET status='invited' WHERE id=$1", [user.id]);
+    await c.query("UPDATE ajo_settings SET owner_bootstrapped=$1 WHERE id='business'", [user.id]);
+    const ownerIdentity = randomUUID();
+    const ownerResolution = await resolveFirebaseAccount(c, ownerIdentity, user.email);
+    assert.equal(ownerResolution.kind, "active");
+    if (ownerResolution.kind === "active") assert.equal(ownerResolution.user.id, user.id);
+    const ownerLink = await one(c, "SELECT identity_id,status FROM ajo_users WHERE id=$1", [user.id]);
+    assert.equal(ownerLink.identity_id, ownerIdentity, "only the nominated, bootstrapped owner can claim without approval");
+    assert.equal(ownerLink.status, "active");
+    await assert.rejects(
+      resolveFirebaseAccount(c, randomUUID(), "not-invited@example.test"),
+      /not been invited/,
+    );
     async function apply(input: Omit<Command, "idempotencyKey">) {
       const cmd: Command = { ...input, idempotencyKey: randomUUID() };
       const preview = await command(c, user, cmd, true);
@@ -48,6 +64,59 @@ test("database-backed commands preserve money, permissions, previews, correction
       await assert.rejects(work, expression);
       await c.query("ROLLBACK TO SAVEPOINT rejected_case");
     }
+    const invitedEmail = `${randomUUID()}@example.test`;
+    const invitedId = (await apply({
+      action: "invite_staff",
+      staff: {
+        id: "", name: "Firebase invite", email: invitedEmail, role: "staff",
+        status: "invited", permissions: [], groupIds: [],
+      },
+    })).result.id;
+    const firebaseIdentity = randomUUID();
+    assert.equal((await resolveFirebaseAccount(c, firebaseIdentity, invitedEmail)).kind, "pending");
+    await assert.rejects(
+      resolveFirebaseAccount(c, randomUUID(), invitedEmail),
+      /already waiting for owner approval/,
+    );
+    const pendingAccount = await one(c, "SELECT pending_identity_id FROM ajo_users WHERE id=$1", [invitedId]);
+    assert.equal(pendingAccount.pending_identity_id, firebaseIdentity);
+    await apply({
+      action: "approve_firebase_link",
+      targetUserId: invitedId,
+      reason: "Verified invited email",
+    });
+    let linkedAccount = await one(c, "SELECT identity_id,status,pending_identity_id FROM ajo_users WHERE id=$1", [invitedId]);
+    assert.equal(linkedAccount.identity_id, firebaseIdentity);
+    assert.equal(linkedAccount.status, "active");
+    assert.equal(linkedAccount.pending_identity_id, null);
+
+    const rejectedId = (await apply({
+      action: "invite_staff",
+      staff: {
+        id: "", name: "Rejected Firebase invite", email: `${randomUUID()}@example.test`, role: "staff",
+        status: "invited", permissions: [], groupIds: [],
+      },
+    })).result.id;
+    await c.query(
+      "UPDATE ajo_users SET pending_identity_id=$2,identity_link_requested_at=NOW() WHERE id=$1",
+      [rejectedId, randomUUID()],
+    );
+    const adminId = randomUUID();
+    await c.query(
+      "INSERT INTO ajo_users (id,name,email,role,status,permissions,group_ids) VALUES ($1,'Limited admin',$2,'admin','active',$3,'{}')",
+      [adminId, `${randomUUID()}@example.test`, ["manage_staff"]],
+    );
+    const nonOwner: User = { ...user, id: adminId, role: "admin", permissions: ["manage_staff"], groupIds: [] };
+    await rejected(
+      () => command(c, nonOwner, { action: "reject_firebase_link", targetUserId: rejectedId, reason: "Not approved", idempotencyKey: randomUUID() }, true),
+      /owner/,
+    );
+    await apply({ action: "reject_firebase_link", targetUserId: rejectedId, reason: "Not approved" });
+    linkedAccount = await one(c, "SELECT identity_id,status,pending_identity_id FROM ajo_users WHERE id=$1", [rejectedId]);
+    assert.equal(linkedAccount.identity_id, null);
+    assert.equal(linkedAccount.status, "invited");
+    assert.equal(linkedAccount.pending_identity_id, null);
+
     const group = (await apply({ action: "create_group", group: { name: "Isolated integrity test", description: "Rolled back after test", amount: "200000", schedule: { kind: "daily", startDate: "2026-01-01", count: 2, interval: 1, dates: [] }, collectionDates: [], policy } })).result.id;
     const m1 = (await apply({ action: "add_member", groupId: group, member: { name: "Member one", phone: "", notes: "", slot: 1 } })).result.id;
     const m2 = (await apply({ action: "add_member", groupId: group, member: { name: "Member two", phone: "", notes: "", slot: 2 } })).result.id;
@@ -119,6 +188,8 @@ test("database-backed commands preserve money, permissions, previews, correction
     await c.query("UPDATE ajo_users SET group_ids='{}' WHERE id=$1", [staff.id]);
     assert.equal((await workspace(c, outsider)).groups.length, 0);
   } finally {
+    if (previousOwnerEmail === undefined) delete process.env.AJO_OWNER_EMAIL;
+    else process.env.AJO_OWNER_EMAIL = previousOwnerEmail;
     await c.query("ROLLBACK");
     c.release();
   }

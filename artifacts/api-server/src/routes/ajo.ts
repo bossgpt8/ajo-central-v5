@@ -1,21 +1,33 @@
 import { Router, type IRouter } from "express";
-import { PreviewAjoCommandBody, PreviewAjoCommandResponse, ExecuteAjoCommandBody, ExecuteAjoCommandResponse, GetAjoWorkspaceResponse, ExportAjoReportQueryParams } from "@workspace/api-zod";
+import { PreviewAjoCommandBody, PreviewAjoCommandResponse, ExecuteAjoCommandBody, ExecuteAjoCommandResponse, GetAjoWorkspaceResponse, GetAjoIdentityLinksResponse, ExportAjoReportQueryParams } from "@workspace/api-zod";
 import { requireAjoUser } from "../lib/ajo/auth";
 import { command, transaction, freshUser } from "../lib/ajo/engine";
 import { workspace } from "../lib/ajo/workspace";
-import { ensure, requirePermission, type User } from "../lib/ajo/types";
+import { ensure, requireOwner, requirePermission, rows, type User } from "../lib/ajo/types";
 import { date } from "../lib/ajo/dates";
-import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
 const router: IRouter = Router();
 router.use("/ajo", requireAjoUser);
 router.use("/ajo", (req, _res, next) => {
   if (req.method !== "GET") {
     const origin = req.get("origin");
-    const host = getClerkProxyHost(req);
+    const forwardedHost = req.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const host = forwardedHost || req.get("host") || "";
     ensure(req.get("sec-fetch-site") !== "cross-site" && (!origin || new URL(origin).host === host), "Cross-site financial commands are not allowed.", 403);
     ensure(req.is("application/json"), "Commands require application/json.", 415);
   }
   next();
+});
+router.get("/ajo/identity-links", async (_req, res): Promise<void> => {
+  const user = res.locals.ajoUser as User;
+  requireOwner(user);
+  const records = await transaction(async (c) => rows(c, `SELECT id AS "userId",name,email,role,status,identity_link_requested_at AS "requestedAt"
+    FROM ajo_users WHERE pending_identity_id IS NOT NULL ORDER BY identity_link_requested_at,id`));
+  const requests = records.map((record) => {
+    const requestedAt = record.requestedAt instanceof Date ? record.requestedAt : new Date(record.requestedAt);
+    ensure(Number.isFinite(requestedAt.valueOf()), "A pending account request has an invalid timestamp.", 500);
+    return { ...record, requestedAt: requestedAt.toISOString() };
+  });
+  res.json(GetAjoIdentityLinksResponse.parse({ requests }));
 });
 router.get("/ajo/workspace", async (_req, res): Promise<void> => {
   const user = res.locals.ajoUser as User;

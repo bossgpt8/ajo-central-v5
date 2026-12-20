@@ -21,6 +21,7 @@ export interface AjoCommandInput {
   idempotencyKey: string;
   previewId?: string;
   groupId?: string;
+  targetUserId?: string;
   memberId?: string;
   cycleId?: string;
   relatedId?: string;

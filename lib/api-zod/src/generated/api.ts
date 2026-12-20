@@ -208,6 +208,21 @@ export const GetAjoWorkspaceResponse = zod.object({
 
 
 /**
+ * @summary Pending verified Firebase account links for the owner
+ */
+export const GetAjoIdentityLinksResponse = zod.object({
+  "requests": zod.array(zod.object({
+  "userId": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['owner', 'admin', 'staff']),
+  "status": zod.enum(['invited', 'active', 'suspended']),
+  "requestedAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * @summary Validate and preview a command without applying financial changes
  */
 export const previewAjoCommandBodyIdempotencyKeyMin = 8;
@@ -236,10 +251,11 @@ export const previewAjoCommandBodyMemberSlotMax = 366;
 
 
 export const PreviewAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
   "idempotencyKey": zod.string().min(previewAjoCommandBodyIdempotencyKeyMin).max(previewAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
+  "targetUserId": zod.string().optional(),
   "memberId": zod.string().optional(),
   "cycleId": zod.string().optional(),
   "relatedId": zod.string().optional(),
@@ -353,10 +369,11 @@ export const executeAjoCommandBodyMemberSlotMax = 366;
 
 
 export const ExecuteAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
   "idempotencyKey": zod.string().min(executeAjoCommandBodyIdempotencyKeyMin).max(executeAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
+  "targetUserId": zod.string().optional(),
   "memberId": zod.string().optional(),
   "cycleId": zod.string().optional(),
   "relatedId": zod.string().optional(),

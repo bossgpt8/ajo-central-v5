@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, Pencil, ShieldCheck, UserPlus } from 'lucide-react';
-import type { AjoUser } from '@workspace/api-client-react';
+import { useGetAjoIdentityLinks, type AjoIdentityLink, type AjoUser } from '@workspace/api-client-react';
 import { useWs } from '@/lib/ws';
 import { PERMISSIONS, can, isOwner, roleLabel } from '@/lib/access';
 import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status } from '@/components/ajo';
@@ -21,7 +21,7 @@ function StaffForm({ staff, onClose }: { staff?: AjoUser; onClose: () => void })
   const toggle = (list: string[], set: (v: string[]) => void, id: string, on: boolean) => set(on ? [...list, id] : list.filter((x) => x !== id));
   return (
     <ActionForm title={staff ? `Update ${staff.name}` : 'Invite a staff member'} onClose={onClose} wide
-      intro="Powers are off until ticked. The person sees only the groups ticked below. They must sign up with this exact email address."
+      intro="Powers are off until ticked. The person sees only the groups ticked below. They must create and verify a Firebase sign-in with this exact email; the owner then approves the account link."
       build={() => {
         if (!name.trim()) return 'Enter the name.';
         if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Enter a valid email address.';
@@ -56,6 +56,72 @@ function StaffForm({ staff, onClose }: { staff?: AjoUser; onClose: () => void })
   );
 }
 
+function IdentityLinkDecisionForm({ request, decision, onClose }: {
+  request: AjoIdentityLink;
+  decision: 'approve_firebase_link' | 'reject_firebase_link';
+  onClose: () => void;
+}) {
+  const [reason, setReason] = useState('');
+  const approve = decision === 'approve_firebase_link';
+  return (
+    <ActionForm
+      title={approve ? 'Approve Firebase sign-in' : 'Reject Firebase sign-in'}
+      onClose={onClose}
+      danger={!approve}
+      intro={`${request.name} (${request.email}) requested access as ${roleLabel(request.role)}. ${approve ? 'Approving links this verified Firebase account to the existing AJO record.' : 'Rejecting keeps the AJO record unchanged and denies this sign-in.'}`}
+      build={() => reason.trim().length < 4
+        ? 'Write a reason of at least 4 characters.'
+        : { action: decision, targetUserId: request.userId, reason: reason.trim() }}
+    >
+      <div className="ajo-form-card">
+        <b>Requested</b><br />
+        <span>{new Date(request.requestedAt).toLocaleString()}</span>
+        <p className="ajo-help" style={{ marginBottom: 0 }}>No financial information is included in this request.</p>
+      </div>
+      <ReasonField value={reason} onChange={setReason} placeholder="Explain why this account is approved or rejected" />
+    </ActionForm>
+  );
+}
+
+function IdentityLinkRequests() {
+  const ws = useWs();
+  const owner = isOwner(ws.user);
+  const query = useGetAjoIdentityLinks({
+    query: {
+      enabled: owner,
+      refetchInterval: 30_000,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const [selected, setSelected] = useState<{ request: AjoIdentityLink; decision: 'approve_firebase_link' | 'reject_firebase_link' } | null>(null);
+  if (!owner) return null;
+  return (
+    <section className="ajo-card ajo-section">
+      <SectionHead title="Firebase account approvals" detail="Only the owner can link a verified Firebase sign-in to an invited AJO account." />
+      {query.isLoading ? <p className="ajo-help">Checking for requests…</p> : query.error ? (
+        <div className="ajo-notice error" role="alert">Could not load account requests. Check your connection and retry.</div>
+      ) : query.data?.requests.length ? (
+        <div className="ajo-list">
+          {query.data.requests.map((request) => (
+            <div className="ajo-list-row" key={request.userId} data-testid={`row-identity-link-${request.userId}`}>
+              <div className="ajo-row-main">
+                <div className="ajo-row-title">{request.name}</div>
+                <div className="ajo-row-detail">{request.email} · {roleLabel(request.role)} · requested {new Date(request.requestedAt).toLocaleDateString()}</div>
+              </div>
+              <div className="ajo-actions">
+                <button className="ajo-btn small" onClick={() => setSelected({ request, decision: 'approve_firebase_link' })}>Approve</button>
+                <button className="ajo-btn small danger" onClick={() => setSelected({ request, decision: 'reject_firebase_link' })}>Reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : <Empty title="No pending account requests" detail="Requests appear here after an invited person creates a Firebase sign-in and verifies their email." />}
+      {query.error && <button className="ajo-btn secondary small" onClick={() => void query.refetch()}>Retry</button>}
+      {selected && <IdentityLinkDecisionForm request={selected.request} decision={selected.decision} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
+
 export function AdministratorsPage() {
   const ws = useWs();
   const [form, setForm] = useState<AjoUser | 'new' | null>(null);
@@ -65,6 +131,7 @@ export function AdministratorsPage() {
     <>
       <PageHead title="Administrators" subtitle="Invite-only. Every person gets explicit powers and explicit groups."
         actions={manage ? <button className="ajo-btn" onClick={() => setForm('new')} data-testid="button-invite-staff"><UserPlus size={17} />Invite</button> : undefined} />
+      {isOwner(ws.user) && <IdentityLinkRequests />}
       {list.length === 0 ? <div className="ajo-card"><Empty title="Nobody listed" /></div> : (
         <div className="ajo-table-wrap"><table className="ajo-table">
           <thead><tr><th>Name</th><th>Role</th><th>Groups</th><th>Powers</th><th>Access</th><th><span className="sr-only">Action</span></th></tr></thead>

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
-  getGetAjoWorkspaceQueryKey, useExecuteAjoCommand, usePreviewAjoCommand,
+  getGetAjoIdentityLinksQueryKey, getGetAjoWorkspaceQueryKey, useExecuteAjoCommand, usePreviewAjoCommand,
   type AjoCommandInput, type AjoCommandResult, type AjoPreview,
 } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -71,6 +71,9 @@ export function CommandProvider({ children }: { children: ReactNode }) {
     try {
       const result = await executeRef.current({ data: { ...pending.cmd, previewId: preview.previewId, acknowledgement: true } });
       await qc.invalidateQueries({ queryKey: getGetAjoWorkspaceQueryKey() });
+      if (pending.cmd.action === 'approve_firebase_link' || pending.cmd.action === 'reject_firebase_link') {
+        await qc.invalidateQueries({ queryKey: getGetAjoIdentityLinksQueryKey() });
+      }
       toast({ title: 'Saved', description: result.message });
       pending.resolve(result);
       setPending(null);

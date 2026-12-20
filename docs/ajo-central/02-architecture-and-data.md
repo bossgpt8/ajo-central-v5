@@ -2,7 +2,7 @@
 
 ## 1. Status and stack
 
-This is a proposed architecture, not an implemented backend. Keep the existing service and shared-library structure. Do not provision authentication, migrate the database or change API contracts during design-only work.
+This document began as a proposal. The V5 application is now implemented; use the running schema and API contract as the implementation source of truth. Do not assume every proposed entity below exists.
 
 - React + TypeScript, Tailwind, accessible reusable controls, responsive pages.
 - Express + TypeScript with thin routes, Zod validation, application services and database repositories.
@@ -16,17 +16,17 @@ This is a proposed architecture, not an implemented backend. Keep the existing s
 
 Confirmed business requirements now override earlier questions in this proposal: verified email and password only, invite-only app access, explicit verified owner nomination, provider-managed recovery, and the approved access rules in `07-approved-rules.md`. No Google sign-in. Actual owner nomination and working email access must be verified before launch.
 
-Recommend Replit-managed Clerk for identity/session management, with app-owned roles, per-action permissions and group assignments in PostgreSQL. Clerk identifies the person; it does not enforce AJO CENTRAL's group or financial permissions.
+V5 uses Firebase Authentication for email/password identity and verified email only. Firebase is not the financial database: PostgreSQL retains AJO account roles, permissions, groups, obligations, receipts, payouts and audit history. A Firebase identity must match an invited AJO account; the nominated first owner can claim only the bootstrapped owner row, while every other Firebase account link requires owner approval.
 
-Planning inspection found authentication **not configured**. No tenant or user has been created. Do not implement homegrown passwords or shared credentials. The final integration must use the provider's supported session verification, secure transport and cookie protections where applicable. Session representation may differ from traditional database-backed Express sessions; review this with the operator before implementation if server-stored sessions are a strict requirement.
+The browser uses Firebase's managed sign-in and sends a Firebase ID token to the API. The API verifies the token server-side and checks the current PostgreSQL account on every protected request. Do not implement homegrown passwords or shared credentials.
 
-Invite-only access requires both a verified identity and an active application user grant. An authenticated but uninvited identity has no business access. Invitations have single-use, expiring, identity-bound acceptance. Validate grants on each sensitive request; do not depend on a stale browser role or long-lived permission claim.
+Invite-only access requires a verified Firebase identity, an existing invited AJO account and explicit owner approval for the identity link. An authenticated but uninvited or unapproved identity has no business access. Validate grants on each protected request; do not depend on a stale browser role or token claims for application permissions.
 
 Owner bootstrap must verify the owner identity out of band, use configuration rather than “first person to register,” be idempotent, and never recreate a revoked grant on every start. Development and production identities are separate; publishing will need a separately verified production owner setup, not copied identity IDs.
 
-Use application-level staff account creation/invitation with a working provider sign-in flow; clarify email availability for the operator. Do not assume phone/SMS sign-in is available. Recovery must not involve staff sharing passwords.
+Staff invitations are AJO account rows, not automatic email sends. The invitee creates a Firebase sign-in, verifies the exact invited email, and waits for owner approval. Firebase handles password recovery. Recovery must not involve staff sharing passwords.
 
-Sources consulted: [Replit Clerk Auth](https://docs.replit.com/features/auth-and-identity/clerk-auth), [Add login](https://docs.replit.com/build/add-login). Re-check current provider capabilities at implementation time.
+Vercel setup and environment requirements are documented in `09-vercel-deployment.md`. Verify owner bootstrap and identity approval on a non-production environment before live use.
 
 ## 3. Layers and future API surface
 

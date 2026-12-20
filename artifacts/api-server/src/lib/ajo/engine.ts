@@ -15,7 +15,7 @@ export function fingerprint(command: Command) {
   return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }
 async function dispatch(c: Client, user: User, cmd: Command) {
-  if (["invite_staff","update_staff","save_settings"].includes(cmd.action)) return administrationCommand(c, user, cmd);
+  if (["invite_staff","update_staff","save_settings","approve_firebase_link","reject_firebase_link"].includes(cmd.action)) return administrationCommand(c, user, cmd);
   const group = cmd.action === "create_group" ? null : await one(c, "SELECT * FROM ajo_groups WHERE id=$1", [cmd.groupId]);
   if (group) requirePermission(user, "view", group.id);
   if (groupActions.has(cmd.action)) return groupCommand(c, user, group, cmd);
@@ -58,7 +58,12 @@ export async function command(c: Client, originalUser: User, cmd: Command, previ
   await c.query("UPDATE ajo_settings SET revision=revision+1 WHERE id='business'");
   if (cmd.groupId && cmd.action !== "delete_group") await c.query("UPDATE ajo_groups SET revision=revision+1 WHERE id=$1", [cmd.groupId]);
   // Audit concise, relevant before/after record summaries; never include identity secrets.
-  const relevant = (s: typeof before) => ({ group: s.groups.find(g => g.id === cmd.groupId), member: s.members.find(m => m.id === cmd.memberId), summary: s.summary });
+  const relevant = (s: typeof before) => ({
+    group: s.groups.find(g => g.id === cmd.groupId),
+    member: s.members.find(m => m.id === cmd.memberId),
+    account: cmd.targetUserId ? s.administrators.find(a => a.id === cmd.targetUserId) : undefined,
+    summary: s.summary,
+  });
   await c.query("INSERT INTO ajo_audit (id,group_id,actor_id,action,reason,before,after) VALUES ($1,$2,$3,$4,$5,$6,$7)",
     [randomUUID(), cmd.groupId ?? (cmd.action === "create_group" ? result.id : ""), user.id, cmd.action, cmd.reason ?? "", JSON.stringify(relevant(before)), JSON.stringify({ ...relevant(after), effects: result.effects })]);
   const response = { id: result.id, message: `${summary[0]!.toUpperCase()}${summary.slice(1)} saved.` };

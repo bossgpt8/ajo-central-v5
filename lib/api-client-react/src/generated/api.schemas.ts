@@ -37,6 +37,37 @@ export interface AjoUser {
   groupIds: string[];
 }
 
+export type AjoIdentityLinkRole = typeof AjoIdentityLinkRole[keyof typeof AjoIdentityLinkRole];
+
+
+export const AjoIdentityLinkRole = {
+  owner: 'owner',
+  admin: 'admin',
+  staff: 'staff',
+} as const;
+
+export type AjoIdentityLinkStatus = typeof AjoIdentityLinkStatus[keyof typeof AjoIdentityLinkStatus];
+
+
+export const AjoIdentityLinkStatus = {
+  invited: 'invited',
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface AjoIdentityLink {
+  userId: string;
+  name: string;
+  email: string;
+  role: AjoIdentityLinkRole;
+  status: AjoIdentityLinkStatus;
+  requestedAt: string;
+}
+
+export interface AjoIdentityLinks {
+  requests: AjoIdentityLink[];
+}
+
 export type AjoScheduleKind = typeof AjoScheduleKind[keyof typeof AjoScheduleKind];
 
 
@@ -444,6 +475,8 @@ export const AjoCommandInputAction = {
   update_staff: 'update_staff',
   save_settings: 'save_settings',
   unlock_slot: 'unlock_slot',
+  approve_firebase_link: 'approve_firebase_link',
+  reject_firebase_link: 'reject_firebase_link',
 } as const;
 
 export interface AjoCommandInput {
@@ -455,6 +488,7 @@ export interface AjoCommandInput {
   idempotencyKey: string;
   previewId?: string;
   groupId?: string;
+  targetUserId?: string;
   memberId?: string;
   cycleId?: string;
   relatedId?: string;

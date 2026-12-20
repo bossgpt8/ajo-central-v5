@@ -45,4 +45,6 @@ export const AjoCommandInputAction = {
   update_staff: 'update_staff',
   save_settings: 'save_settings',
   unlock_slot: 'unlock_slot',
+  approve_firebase_link: 'approve_firebase_link',
+  reject_firebase_link: 'reject_firebase_link',
 } as const;

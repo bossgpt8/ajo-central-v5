@@ -34,6 +34,16 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AjoWorkspace" }
+  /ajo/identity-links:
+    get:
+      operationId: getAjoIdentityLinks
+      summary: Pending verified Firebase account links for the owner
+      responses:
+        "200":
+          description: Pending account-link requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoIdentityLinks" }
   /ajo/preview:
     post:
       operationId: previewAjoCommand
@@ -98,6 +108,21 @@ components:
         status: { type: string, enum: [invited, active, suspended] }
         permissions: { type: array, items: { type: string } }
         groupIds: { type: array, items: { type: string } }
+    AjoIdentityLink:
+      type: object
+      required: [userId, name, email, role, status, requestedAt]
+      properties:
+        userId: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, staff] }
+        status: { type: string, enum: [invited, active, suspended] }
+        requestedAt: { type: string, format: date-time }
+    AjoIdentityLinks:
+      type: object
+      required: [requests]
+      properties:
+        requests: { type: array, items: { $ref: "#/components/schemas/AjoIdentityLink" } }
     AjoSchedule:
       type: object
       required: [kind, startDate, interval, count, dates]
@@ -311,10 +336,11 @@ components:
       properties:
         action:
           type: string
-          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot]
+          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot, approve_firebase_link, reject_firebase_link]
         idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
         previewId: { type: string }
         groupId: { type: string }
+        targetUserId: { type: string }
         memberId: { type: string }
         cycleId: { type: string }
         relatedId: { type: string }

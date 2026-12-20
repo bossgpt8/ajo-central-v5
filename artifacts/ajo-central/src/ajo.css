@@ -125,6 +125,8 @@
 .ajo-login-form-area { display:grid;place-items:center;padding:24px;min-width:0; }
 .ajo-login-card { width:min(100%,430px);padding:34px;background:var(--surface);border:1px solid var(--line);border-radius:18px; }
 .ajo-login-card h1 { font-size:30px; }
+.ajo-link { color:var(--brand);font-weight:600;text-decoration:underline!important;text-underline-offset:3px; }
+.ajo-link:focus-visible { outline:3px solid #8cb5ff;outline-offset:3px;border-radius:3px; }
 .ajo-footnote { font-size:11px;color:var(--muted);line-height:1.5; }
 .ajo-native-dialog { border:0;padding:0;background:transparent;max-width:min(480px,calc(100vw - 28px));width:100%;overflow:visible; }
 .ajo-native-dialog::backdrop { background:#14274770; }

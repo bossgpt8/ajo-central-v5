@@ -1,0 +1,1 @@
+- [Firebase sign-in and Vercel hosting](vercel-replit-hosting.md) — The user chose Firebase Authentication only and wants financial records to stay in PostgreSQL.

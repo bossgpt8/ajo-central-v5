@@ -27,6 +27,7 @@ import type {
 import type {
   AjoCommandInput,
   AjoCommandResult,
+  AjoIdentityLinks,
   AjoPreview,
   AjoWorkspace,
   ExportAjoReportParams,
@@ -251,6 +252,107 @@ export function useGetAjoWorkspace<TData = Awaited<ReturnType<typeof getAjoWorks
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAjoWorkspaceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAjoIdentityLinksUrl = () => {
+
+
+
+
+  return `/api/ajo/identity-links`
+}
+
+/**
+ * @summary Pending verified Firebase account links for the owner
+ */
+export const getAjoIdentityLinks = async ( options?: Parameters<typeof customFetch>[1]): Promise<AjoIdentityLinks> => {
+
+  return customFetch<AjoIdentityLinks>(getGetAjoIdentityLinksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAjoIdentityLinksQueryKey = () => {
+    return [
+    `/api/ajo/identity-links`
+    ] as const;
+    }
+
+
+export const getGetAjoIdentityLinksQueryOptions = <TData = Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAjoIdentityLinksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAjoIdentityLinks>>> = ({ signal }) => getAjoIdentityLinks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAjoIdentityLinksQueryResult = NonNullable<Awaited<ReturnType<typeof getAjoIdentityLinks>>>
+export type GetAjoIdentityLinksQueryError = ErrorType<unknown>
+
+
+export function useGetAjoIdentityLinks<TData = Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAjoIdentityLinks>>,
+          TError,
+          Awaited<ReturnType<typeof getAjoIdentityLinks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAjoIdentityLinks<TData = Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAjoIdentityLinks>>,
+          TError,
+          Awaited<ReturnType<typeof getAjoIdentityLinks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAjoIdentityLinks<TData = Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Pending verified Firebase account links for the owner
+ */
+
+export function useGetAjoIdentityLinks<TData = Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoIdentityLinks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAjoIdentityLinksQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

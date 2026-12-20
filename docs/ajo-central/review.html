@@ -134,7 +134,7 @@ li{padding:5px 0}code{background:#edf4ff;padding:2px 5px;border-radius:4px;font-
 <p>No member self-service portal, compulsory payment gateway, automatic bank detection, automatic WhatsApp sending or app-driven transfers. Optional future services must not block the core manual operation. CSV/print and backup designs do not imply a tested restore capability; the eventual application requires an actual restore drill.</p></article>
 <article id="architecture"><h2>Proposed Architecture and Data Model</h2>
 <h3>1. Status and stack</h3>
-<p>This is a proposed architecture, not an implemented backend. Keep the existing service and shared-library structure. Do not provision authentication, migrate the database or change API contracts during design-only work.</p>
+<p>This document began as a proposal. The V5 application is now implemented; use the running schema and API contract as the implementation source of truth. Do not assume every proposed entity below exists.</p>
 <ul>
 <li>React + TypeScript, Tailwind, accessible reusable controls, responsive pages.</li>
 <li>Express + TypeScript with thin routes, Zod validation, application services and database repositories.</li>
@@ -146,12 +146,12 @@ li{padding:5px 0}code{background:#edf4ff;padding:2px 5px;border-radius:4px;font-
 </ul>
 <h3>2. Authentication and access proposal</h3>
 <p>Confirmed business requirements now override earlier questions in this proposal: verified email and password only, invite-only app access, explicit verified owner nomination, provider-managed recovery, and the approved access rules in <code>07-approved-rules.md</code>. No Google sign-in. Actual owner nomination and working email access must be verified before launch.</p>
-<p>Recommend Replit-managed Clerk for identity/session management, with app-owned roles, per-action permissions and group assignments in PostgreSQL. Clerk identifies the person; it does not enforce AJO CENTRAL's group or financial permissions.</p>
-<p>Planning inspection found authentication <strong>not configured</strong>. No tenant or user has been created. Do not implement homegrown passwords or shared credentials. The final integration must use the provider's supported session verification, secure transport and cookie protections where applicable. Session representation may differ from traditional database-backed Express sessions; review this with the operator before implementation if server-stored sessions are a strict requirement.</p>
-<p>Invite-only access requires both a verified identity and an active application user grant. An authenticated but uninvited identity has no business access. Invitations have single-use, expiring, identity-bound acceptance. Validate grants on each sensitive request; do not depend on a stale browser role or long-lived permission claim.</p>
+<p>V5 uses Firebase Authentication for email/password identity and verified email only. Firebase is not the financial database: PostgreSQL retains AJO account roles, permissions, groups, obligations, receipts, payouts and audit history. A Firebase identity must match an invited AJO account; the nominated first owner can claim only the bootstrapped owner row, while every other Firebase account link requires owner approval.</p>
+<p>The browser uses Firebase's managed sign-in and sends a Firebase ID token to the API. The API verifies the token server-side and checks the current PostgreSQL account on every protected request. Do not implement homegrown passwords or shared credentials.</p>
+<p>Invite-only access requires a verified Firebase identity, an existing invited AJO account and explicit owner approval for the identity link. An authenticated but uninvited or unapproved identity has no business access. Validate grants on each protected request; do not depend on a stale browser role or token claims for application permissions.</p>
 <p>Owner bootstrap must verify the owner identity out of band, use configuration rather than “first person to register,” be idempotent, and never recreate a revoked grant on every start. Development and production identities are separate; publishing will need a separately verified production owner setup, not copied identity IDs.</p>
-<p>Use application-level staff account creation/invitation with a working provider sign-in flow; clarify email availability for the operator. Do not assume phone/SMS sign-in is available. Recovery must not involve staff sharing passwords.</p>
-<p>Sources consulted: <a href="https://docs.replit.com/features/auth-and-identity/clerk-auth">Replit Clerk Auth</a>, <a href="https://docs.replit.com/build/add-login">Add login</a>. Re-check current provider capabilities at implementation time.</p>
+<p>Staff invitations are AJO account rows, not automatic email sends. The invitee creates a Firebase sign-in, verifies the exact invited email, and waits for owner approval. Firebase handles password recovery. Recovery must not involve staff sharing passwords.</p>
+<p>Vercel setup and environment requirements are documented in <code>09-vercel-deployment.md</code>. Verify owner bootstrap and identity approval on a non-production environment before live use.</p>
 <h3>3. Layers and future API surface</h3>
 <ol>
 <li><strong>Presentation:</strong> accessible forms and confirmations; no authoritative financial calculations.</li>
@@ -550,7 +550,7 @@ li{padding:5px 0}code{background:#edf4ff;padding:2px 5px;border-radius:4px;font-
 <p>The finished application will only be accepted after the owner securely logs in; manages administrators and group restrictions; creates independent groups with custom schedules; manages independent memberships; manually shares/rearranges uncollected numbers while collected members remain locked; confirms individual/bulk contributions; records correctly allocated advances; confirms/revokes payouts and contribution approvals without erasing history; exports accurate reports; and completes daily workflows comfortably on phone and desktop.</p>
 <p>All original specification acceptance requirements remain in scope for the future application, even though none are represented as live financial functionality in this design task.</p></article>
 <article id="owner-controls"><h2>Updated Owner Controls — Design Review</h2>
-<p>These are blue-and-white, mobile and desktop design previews. They show how the agreed decisions could work; they do not save real records, secure access or transfer money. Each screen has its own illustrative state and resets on reload.</p>
+<p>This file records the design review that preceded implementation. The blue-and-white previews remain visual references only; the live application is implemented separately and does not read or write their illustrative data.</p>
 <h3>Where to begin</h3>
 <h4>1. Create/Edit Group</h4>
 <p>Review the owner-controlled choices:</p>
@@ -586,12 +586,10 @@ li{padding:5px 0}code{background:#edf4ff;padding:2px 5px;border-radius:4px;font-
 <h4>5. Payouts and Collection Numbers</h4>
 <p>Review full-payment and instalment scenarios, remaining balances, owner/authorised-admin shortfall acknowledgement, member-specific clearance restrictions, event history and locking.</p>
 <p>Part payment must not complete a member's payout or the cycle. Reversing a record is not proof of money being returned. Changing collection numbers must not create a second entitlement or silently make member payouts unequal.</p>
-<h3>Approved policies still needing implementation</h3>
-<p>All the previously listed policy cases have now been answered in the consolidated form. See <code>07-approved-rules.md</code> for the exact approved wording covering instalment fee allocation, corrections and refunds, underpayments, joining and departure fairness, top-ups and credit, pauses, calendar edge cases, permissions, backups and owner onboarding.</p>
-<p>Verified email and password is the approved sign-in method. The preview's login entry is still not real authentication.</p>
-<p>Existing screens may still show these cases as pending because they have not yet been revised to implement the newly approved policies. That is a design/implementation gap, not an unanswered business question. No live behaviour is implied by this document update.</p>
-<h3>What this approval would mean</h3>
-<p>The policy form confirms the rules, not implementation or release. Live implementation, publishing, a GitHub push and sending messages were not authorised by that form.</p></article>
+<h3>Historical implementation status</h3>
+<p>This section describes the state at the time of the original design review. The policy questions have since been answered and the live V5 application has since been built. See <code>07-approved-rules.md</code> for the approved wording and <code>08-live-release-checklist.md</code> for current implementation status.</p>
+<p>V5 uses Firebase email/password authentication with verified email and owner-approved linking for invited accounts. The prototype screens in this review remain illustrative and are not used as the live application.</p>
+<p>This design review does not verify production configuration, database readiness, publishing or GitHub status. Follow <code>09-vercel-deployment.md</code> for Vercel setup and launch checks.</p></article>
 <article id="approved-rules"><h2>Approved Remaining Rules</h2>
 <h3>Status and authority</h3>
 <p>The user approved the following rules together in the consolidated planning form. These are confirmed business policies, not recommendations. Together with the earlier confirmed decisions in <code>03-decisions-and-permissions.md</code>, they resolve the listed decision register. Where an older planning document says these particular policies are still open, this document supersedes that wording.</p>

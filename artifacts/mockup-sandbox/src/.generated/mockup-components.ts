@@ -27,7 +27,7 @@ export const modules: ModuleMap = {
   "./components/mockups/ajo-central-blue-white-v5-fixed/Simple.tsx": () => import("../components/mockups/ajo-central-blue-white-v5-fixed/Simple.tsx"),
   "./components/mockups/ajo-central-blue-white-v5-fixed/V5Fixed.tsx": () => import("../components/mockups/ajo-central-blue-white-v5-fixed/V5Fixed.tsx"),
   "./components/mockups/ajo-central-community/CommunityFirst.tsx": () => import("../components/mockups/ajo-central-community/CommunityFirst.tsx"),
+  "./components/mockups/ajo-central-ledger/CooperativeLedger.tsx": () => import("../components/mockups/ajo-central-ledger/CooperativeLedger.tsx"),
   "./components/mockups/ajo-central-ops/ActionFirst.tsx": () => import("../components/mockups/ajo-central-ops/ActionFirst.tsx"),
-  "./components/mockups/ajo-central-refresh/Current.tsx": () => import("../components/mockups/ajo-central-refresh/Current.tsx"),
-  "./components/mockups/ajo-central-ledger/CooperativeLedger.tsx": () => import("../components/mockups/ajo-central-ledger/CooperativeLedger.tsx")
+  "./components/mockups/ajo-central-refresh/Current.tsx": () => import("../components/mockups/ajo-central-refresh/Current.tsx")
 };

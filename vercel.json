@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm run typecheck:libs && pnpm --filter @workspace/api-server run build && PORT=3000 BASE_PATH=/ pnpm --filter @workspace/ajo-central run build",
+  "outputDirectory": "artifacts/ajo-central/dist/public",
+  "rewrites": [
+    { "source": "/sign-in", "destination": "/index.html" },
+    { "source": "/sign-in/:path*", "destination": "/index.html" },
+    { "source": "/sign-up", "destination": "/index.html" },
+    { "source": "/sign-up/:path*", "destination": "/index.html" },
+    { "source": "/forgot-password", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/dashboard-original", "destination": "/index.html" },
+    { "source": "/design-v5", "destination": "/index.html" },
+    { "source": "/design-comparison", "destination": "/index.html" },
+    { "source": "/groups", "destination": "/index.html" },
+    { "source": "/groups/:id", "destination": "/index.html" },
+    { "source": "/members", "destination": "/index.html" },
+    { "source": "/members/:id", "destination": "/index.html" },
+    { "source": "/collection-numbers", "destination": "/index.html" },
+    { "source": "/payments", "destination": "/index.html" },
+    { "source": "/advances", "destination": "/index.html" },
+    { "source": "/history", "destination": "/index.html" },
+    { "source": "/payouts", "destination": "/index.html" },
+    { "source": "/calendar", "destination": "/index.html" },
+    { "source": "/reports", "destination": "/index.html" },
+    { "source": "/activity", "destination": "/index.html" },
+    { "source": "/administrators", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" }
+  ]
+}

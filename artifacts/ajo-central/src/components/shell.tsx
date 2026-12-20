@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { useClerk, useUser } from '@clerk/react';
+import { signOut } from 'firebase/auth';
 import {
   Activity, ArrowDownToLine, Banknote, CalendarDays, ChevronRight, ClipboardList, Clock3, FileText, Home,
   LayoutGrid, LogOut, MoreHorizontal, RefreshCw, Settings, ShieldCheck, Users, WalletCards, LockKeyhole,
@@ -10,6 +10,8 @@ import { can, roleLabel } from '@/lib/access';
 import { CommandProvider, errorText } from '@/components/command';
 import { Modal } from '@/components/ajo';
 import type { AjoUser } from '@workspace/api-client-react';
+import { firebaseAuth, useFirebaseAuth } from '@/lib/firebase-auth';
+import { VerificationNotice } from '@/components/auth-pages';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -55,9 +57,11 @@ function Brand() {
 }
 
 export function SignOutButton({ small }: { small?: boolean }) {
-  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
   return (
-    <button type="button" className={`ajo-btn secondary ${small ? 'small' : ''}`} onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out">
+    <button type="button" className={`ajo-btn secondary ${small ? 'small' : ''}`} onClick={() => {
+      if (firebaseAuth) void signOut(firebaseAuth).then(() => setLocation('/sign-in'));
+    }} data-testid="button-sign-out">
       <LogOut size={16} />Sign out
     </button>
   );
@@ -74,18 +78,33 @@ function Centered({ children }: { children: ReactNode }) {
   );
 }
 
-function AccessGuidance({ status, message, onRetry }: { status?: number; message: string; onRetry: () => void }) {
-  const { user } = useUser();
-  const email = user?.primaryEmailAddress?.emailAddress;
+function AccessGuidance({ status, code, message, onRetry }: { status?: number; code?: string; message: string; onRetry: () => void }) {
+  const { user } = useFirebaseAuth();
+  const email = user?.email;
+  if (code === 'OWNER_APPROVAL_REQUIRED') {
+    return (
+      <Centered>
+        <h1>Waiting for owner approval</h1>
+        <p className="ajo-subtitle">Your verified sign-in{email ? <> for <b data-testid="text-signed-in-email">{email}</b></> : null} matches an AJO account. The owner must approve this Firebase account before any savings records appear.</p>
+        <div className="ajo-notice">Ask the AJO CENTRAL owner to open Administrators and review the pending account request.</div>
+        <p className="ajo-help">No financial data was loaded.</p>
+        <div className="ajo-actions"><button type="button" className="ajo-btn" onClick={onRetry} data-testid="button-retry-access"><RefreshCw size={16} />Check again</button><SignOutButton /></div>
+      </Centered>
+    );
+  }
+  if (code === 'EMAIL_VERIFICATION_REQUIRED') {
+    return <VerificationNotice />;
+  }
   if (status === 403) {
     return (
       <Centered>
         <h1>Your account is not set up for AJO CENTRAL yet</h1>
-        <p className="ajo-subtitle">You are signed in{email ? <> as <b data-testid="text-signed-in-email">{email}</b></> : null}, but this book is invite-only. No savings records are shown until the owner gives this exact email address access.</p>
+        <p className="ajo-subtitle">You are signed in{email ? <> as <b data-testid="text-signed-in-email">{email}</b></> : null}, but this book is invite-only. No savings records are shown until the owner has invited this exact email and approved its Firebase account.</p>
         <div className="ajo-form-card">
           <b>What to do next</b>
           <ol style={{ margin: '8px 0 0', paddingLeft: 20, lineHeight: 1.7 }}>
             <li>Ask the AJO CENTRAL owner to invite this email address from the Administrators page.</li>
+            <li>After the invitation, create a Firebase sign-in, verify your email and ask the owner to approve the account link.</li>
             <li>If you were suspended, ask the owner to reactivate your access.</li>
             <li>If you are the owner and see this, your owner account has not been nominated and verified yet. Contact the person setting up the app. Signing up first does not make anyone the owner.</li>
           </ol>
@@ -154,8 +173,8 @@ export function Shell({ children, variant = 'v5' }: { children: ReactNode; varia
 
   if (q.isLoading) return <LoadingShell />;
   if (q.error || !q.data) {
-    const status = (q.error as { status?: number } | null)?.status;
-    return <AccessGuidance status={status} message={q.error ? errorText(q.error) : 'No data returned.'} onRetry={() => void q.refetch()} />;
+    const error = q.error as { status?: number; data?: { code?: string } } | null;
+    return <AccessGuidance status={error?.status} code={error?.data?.code} message={q.error ? errorText(q.error) : 'No data returned.'} onRetry={() => void q.refetch()} />;
   }
   const ws = q.data;
   const user = ws.user;

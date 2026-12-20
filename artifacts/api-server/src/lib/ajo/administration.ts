@@ -2,6 +2,48 @@ import { randomUUID } from "node:crypto";
 import { rows, one, ensure, requireOwner, requirePermission, permissions, type Client, type User, type Command } from "./types";
 import { requiredReason } from "./records";
 export async function administrationCommand(c: Client, user: User, cmd: Command) {
+  if (cmd.action === "approve_firebase_link" || cmd.action === "reject_firebase_link") {
+    requireOwner(user);
+    const targetUserId = cmd.targetUserId;
+    ensure(targetUserId, "Choose the account request to review.");
+    const reason = requiredReason(cmd.reason);
+    const target = await one(
+      c,
+      "SELECT id,name,email,role,status,pending_identity_id FROM ajo_users WHERE id=$1 FOR UPDATE",
+      [targetUserId],
+    );
+    ensure(target.pending_identity_id, "This Firebase account request is no longer waiting for approval.", 409);
+    ensure(target.status !== "suspended", "Reactivate the account before approving a Firebase sign-in.");
+
+    if (cmd.action === "approve_firebase_link") {
+      const approved = await rows(
+        c,
+        `UPDATE ajo_users
+         SET identity_id=pending_identity_id,
+             status=CASE WHEN status='invited' THEN 'active' ELSE status END,
+             pending_identity_id=NULL,
+             identity_link_requested_at=NULL
+         WHERE id=$1 AND pending_identity_id IS NOT NULL AND status <> 'suspended'
+         RETURNING id`,
+        [targetUserId],
+      );
+      ensure(approved.length === 1, "This Firebase account request is no longer available.", 409);
+      return {
+        id: targetUserId,
+        effects: [`Approve the verified Firebase account for ${target.name} (${target.email}).`, `Reason: ${reason}`],
+      };
+    }
+
+    await c.query(
+      "UPDATE ajo_users SET pending_identity_id=NULL,identity_link_requested_at=NULL WHERE id=$1 AND pending_identity_id IS NOT NULL",
+      [targetUserId],
+    );
+    return {
+      id: targetUserId,
+      effects: [`Reject the Firebase sign-in request for ${target.name} (${target.email}); AJO access remains unavailable.`, `Reason: ${reason}`],
+    };
+  }
+
   if (cmd.action === "save_settings") {
     requireOwner(user);
     ensure(cmd.settings, "Enter the business settings.");

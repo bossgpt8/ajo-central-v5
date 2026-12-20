@@ -6,7 +6,7 @@ Smarter Ajo Management: an operator-first platform for independent rotating-savi
 
 The user requested planning and designs before live implementation. The review package is in `docs/ajo-central/`, with illustrative responsive screens in the mockup sandbox. Do not treat the prototype as a persistent or secured financial application.
 
-All remaining questions in the consolidated policy form have been approved. `docs/ajo-central/07-approved-rules.md` contains their exact wording and supersedes older open-policy notes. The user subsequently authorised building the real application and pushing to bossgpt8/AJO-CENTRAL after verification. Do not force-push, change repository visibility or publish automatically. Sign-in is verified email and password only, not Google.
+All remaining questions in the consolidated policy form have been approved. `docs/ajo-central/07-approved-rules.md` contains their exact wording and supersedes older open-policy notes. V5 is being prepared for Vercel with Firebase Authentication for verified email/password only and PostgreSQL for all AJO data. Existing Firebase identity links require owner approval, except the explicitly nominated first owner claiming the bootstrapped owner row. The user previously requested a new public GitHub repository named `ajo-central-v5`; the current configured remote points elsewhere, so verify the destination before pushing. Never force-push, change repository visibility or publish automatically.
 
 ## Run & Operate
 
@@ -15,7 +15,8 @@ All remaining questions in the consolidated policy form have been approved. `doc
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required server env: `DATABASE_URL`, `AJO_OWNER_EMAIL`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`
+- Required Vite env for sign-in: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`
 
 ## Stack
 
@@ -35,8 +36,8 @@ All remaining questions in the consolidated policy form have been approved. `doc
 
 ## Architecture decisions
 
-- Proposed live stack: React/TypeScript, Express, PostgreSQL/Drizzle and Zod. No financial schema or live auth has been implemented.
-- Proposed managed identity with application-owned roles and group grants; no homegrown passwords.
+- Live stack: React/TypeScript, Express, Firebase Authentication for verified email/password, PostgreSQL/Drizzle and Zod.
+- PostgreSQL remains authoritative for AJO roles, group access and all financial data. Non-owner Firebase identity links require owner approval.
 - Financial records must retain original events and linked reason-required reversals; use integer minor units and transactional commands.
 
 ## Product

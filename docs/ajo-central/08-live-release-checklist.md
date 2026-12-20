@@ -3,25 +3,27 @@
 ## What is implemented
 
 - Blue-and-white responsive operator app with an invite-only owner and group-scoped staff.
-- Verified-email/password application access, transactional PostgreSQL ledger, preview-and-confirm writes, retry protection, append-only financial events and owner/staff permission checks.
+- Firebase verified-email/password sign-in, owner-approved account linking, transactional PostgreSQL ledger, preview-and-confirm writes, retry protection, append-only financial events and owner/staff permission checks.
 - Manual contribution, fee and payout recording only. The app does not access banks, send money, message members, or automatically send email invitations.
 - Shared collection pots split in whole kobo, owner-selected fee and equality rules, advances/credit, corrections/refunds, cycle review, reports and scoped CSV export.
-- The web app and API are separate artifacts in one Replit project and publish together.
+- The web app and API can run together on Vercel. Vercel configuration and environment setup are documented in `09-vercel-deployment.md`.
 
 ## Gates before the first production publish
 
-1. **Check sign-in methods in the Auth pane.** In the Project Editor's Auth pane, confirm **email and password is the only enabled provider** in both Development and Production. Replit manages these environments separately. The app rejects accounts that do not match an invited, verified email, but provider availability itself is controlled in the Auth pane.
-2. **Verify owner access in the intended environment.** Store the nominated address as the Replit Secret `AJO_OWNER_EMAIL`, not in `.replit` or source control. The nominated owner must complete account creation and primary-email verification using that address before access is granted. First signup never grants owner. Staff are invited in the Administrators page after the owner signs in.
-3. **Complete an isolated recovery drill.** Before real member records are entered, the operator should verify the supported recovery procedure in a non-production test environment and document who can perform it. Replit-managed production data uses Replit's database recovery controls; do not run a test restore against the live database or build an in-app dump job. Production recovery changes are owner-initiated from the Database pane.
-4. **Review schema changes in Publish.** Publishing applies the development schema changes to production. Review any proposed table or column changes and do not choose an overwrite-data option unless replacing production data is explicitly intended.
-5. **Create a real group only after owners agree to its schedule and financial policies.** Start with a test group that has no real participants. Confirm exact pot splits, fee treatment, due dates, payout permissions and exports with the operator before recording real transactions.
+1. **Configure Firebase Authentication.** Enable Email/Password only, configure verification and reset emails, and authorize the Vercel preview and production domains. The app uses Firebase for sign-in only; it does not use Firestore.
+2. **Set Vercel environment variables.** Configure the Firebase web settings, private Admin credentials, production PostgreSQL URL, and nominated `AJO_OWNER_EMAIL` from `09-vercel-deployment.md`. Keep Preview on separate Firebase and database projects.
+3. **Verify owner access.** The nominated owner must create a Firebase account using the exact `AJO_OWNER_EMAIL` and verify it. No other first signup can become owner. The owner approves each invited user's Firebase account link from Administrators.
+4. **Apply and review the database schema.** Add the pending identity-link columns to the intended PostgreSQL database before deploying this version. Do not apply a development-only push to production without reviewing its impact.
+5. **Complete an isolated recovery drill.** Before real member records are entered, verify the supported recovery procedure in a non-production test environment and document who can perform it. Never run a test restore against live records.
+6. **Test the entire sign-in and access flow** on a non-production deployment with non-production data, including verification, password reset, owner bootstrap, approval and rejection.
+7. **Create a real group only after owners agree to its schedule and financial policies.** Start with a test group that has no real participants. Confirm exact pot splits, fee treatment, due dates, payout permissions and exports before recording real transactions.
 
 ## After publishing
 
-- Verify the published sign-in page and the owner account before inviting staff.
+- Verify the Vercel sign-in page, email verification, nominated owner and approval flow before inviting staff.
 - Use the owner account to create the first group and review the exact contribution/collection schedule before starting its cycle.
 - Record only payments that actually arrived and payouts actually handed over. A preview is a review, not a transfer.
-- Configure and review Replit's production database recovery settings. Restores are irreversible changes to production records and must be done only for actual recovery.
+- Configure and review production PostgreSQL recovery. Restores are irreversible changes to production records and must be done only for actual recovery.
 - Keep exports private: they contain member details and financial history.
 
 ## Development verification
