@@ -1,0 +1,18 @@
+{
+  "appId": "com.ajocentral.app",
+  "appName": "AJO CENTRAL",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": ["ajo-central-v5-lac.vercel.app"],
+    "errorPath": "offline.html"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#F5F8FF",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    }
+  }
+}

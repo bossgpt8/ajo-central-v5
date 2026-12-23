@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "sh -c 'if [ -n \"$REPLIT_EXPO_SESSION_SECRET\" ]; then pnpm exec create-launch login --session \"$REPLIT_EXPO_SESSION_SECRET\" || true; fi' && EXPO_PACKAGER_PROXY_URL=https://$REPLIT_EXPO_DEV_DOMAIN EXPO_PUBLIC_DOMAIN=$REPLIT_DEV_DOMAIN EXPO_PUBLIC_REPL_ID=$REPL_ID REACT_NATIVE_PACKAGER_HOSTNAME=$REPLIT_DEV_DOMAIN pnpm exec expo start --localhost --port $PORT",
     "build": "node scripts/build.js",
+    "build:capacitor": "node scripts/build-capacitor.js",
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@expo-google-fonts/inter": "^0.4.0",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.4.3",
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@tanstack/react-query": "catalog:",
     "@types/react": "~19.3.0",
@@ -22,8 +24,11 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
+    "@capacitor/android": "8.4.3",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.4.3",
+    "@capacitor/splash-screen": "8.0.3",
     "@expo/ui": "~58.2.0",
-    "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@types/react-dom": "catalog:",
     "expo": "58.1.4",

@@ -7,3 +7,4 @@
 # Environment files are local-only; configure credentials through Secrets.
 .env
 .env.*
+artifacts/ajo-central-android/www/

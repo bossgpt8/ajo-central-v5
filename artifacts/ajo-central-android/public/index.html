@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f3f7ff" />
+    <title>AJO CENTRAL</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+        color: #091e5b;
+        background: #f3f7ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+        background:
+          radial-gradient(ellipse at 50% 4%, #fff 0%, #f6f9ff 52%, #edf3ff 100%);
+      }
+      main {
+        position: relative;
+        width: min(100%, 540px);
+        min-height: 100vh;
+        margin: auto;
+        padding: max(18px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      main::before, main::after {
+        position: fixed;
+        z-index: 0;
+        right: -14%;
+        bottom: -44px;
+        left: -14%;
+        height: 95px;
+        content: "";
+        border-radius: 50% 50% 0 0 / 55% 55% 0 0;
+        background: linear-gradient(110deg, #0b42d4, #1676ff);
+        transform: rotate(-2deg);
+      }
+      main::after {
+        bottom: -59px;
+        background: linear-gradient(90deg, #061f85, #0f56e8);
+        transform: rotate(2deg);
+      }
+      .content { position: relative; z-index: 1; }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        margin: 0 auto 9px;
+      }
+      .mark {
+        width: 47px;
+        height: 47px;
+        flex: 0 0 47px;
+        display: grid;
+        place-items: center;
+        border: 3px solid #d9e7ff;
+        border-radius: 16px;
+        background: linear-gradient(145deg, #1875ff, #0634bf);
+        box-shadow: 0 8px 22px #0d4fd52e;
+        color: white;
+        font-size: 27px;
+        font-weight: 850;
+      }
+      .brand { font-size: 19px; font-weight: 850; letter-spacing: .035em; }
+      .tagline { margin-top: 3px; color: #344d83; font-size: 13px; }
+      .hero {
+        display: block;
+        width: 100%;
+        max-height: min(37vh, 270px);
+        object-fit: contain;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        filter: drop-shadow(0 11px 17px #123c9220);
+      }
+      .features {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin: 0 0 19px;
+      }
+      .feature {
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 11px;
+        border: 1px solid #d5e0f5;
+        border-radius: 15px;
+        background: #ffffffd9;
+        box-shadow: 0 4px 12px #163c8710;
+        color: #102a69;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .feature svg { width: 25px; height: 25px; flex: 0 0 25px; color: #0755df; }
+      .primary, .signin {
+        width: 100%;
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border: 0;
+        border-radius: 17px;
+        color: #fff;
+        font: inherit;
+        font-size: 17px;
+        font-weight: 800;
+        text-decoration: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .primary {
+        background: linear-gradient(100deg, #0874ff, #0738cc);
+        box-shadow: 0 9px 22px #1450c93b;
+      }
+      .primary svg, .signin svg { width: 19px; height: 19px; }
+      .signin-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin: 12px 0 5px;
+        color: #42557d;
+        font-size: 13px;
+      }
+      .signin {
+        width: auto;
+        min-height: 38px;
+        padding: 0 12px;
+        color: #0752cf;
+        background: transparent;
+        font-size: 15px;
+      }
+      .safety {
+        margin: 4px auto 0;
+        color: #51658e;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      @media (max-height: 740px) {
+        main { justify-content: flex-start; }
+        .hero { max-height: 30vh; margin-bottom: 10px; }
+        .features { gap: 7px; margin-bottom: 12px; }
+        .feature { min-height: 52px; padding: 8px; }
+        .primary { min-height: 49px; }
+      }
+      @media (max-width: 360px) {
+        main { padding-right: 15px; padding-left: 15px; }
+        .feature { gap: 7px; font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="content">
+        <header>
+          <div class="mark" aria-hidden="true">A</div>
+          <div>
+            <div class="brand">AJO CENTRAL</div>
+            <div class="tagline">Save together · Grow together</div>
+          </div>
+        </header>
+        <img class="hero" src="/community-hero.jpg" alt="Friends saving together" />
+        <section class="features" aria-label="AJO CENTRAL features">
+          <div class="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.5a5.5 5.5 0 0 1 11 0V20z"/><circle cx="17" cy="9" r="2"/><path d="M15.5 14.5a4 4 0 0 1 5 4V20h-4"/></svg>
+            <span>Manage your Ajo groups</span>
+          </div>
+          <div class="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.2c0 5.1-3.4 8.5-8 10.3-4.6-1.8-8-5.2-8-10.3V6z"/><path d="m8.5 12 2.2 2.2 4.9-5"/></svg>
+            <span>Track contributions</span>
+          </div>
+          <div class="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12h4v8M10 20V8h4v12M16 20V4h4v16"/><path d="m4 8 5-4 4 2 6-4"/></svg>
+            <span>Reports and history</span>
+          </div>
+          <div class="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 6v5.2c0 5.1-3.4 8.5-8 10.3-4.6-1.8-8-5.2-8-10.3V6z"/><path d="m8.5 12 2.2 2.2 4.9-5"/></svg>
+            <span>Simple, secure access</span>
+          </div>
+        </section>
+        <a class="primary" data-path="/sign-up" href="https://ajo-central-v5-lac.vercel.app/sign-up">
+          Get Started
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="m13 5 7 7-7 7"/></svg>
+        </a>
+        <div class="signin-row">
+          <span>Already have an account?</span>
+          <a class="signin" data-path="/sign-in" href="https://ajo-central-v5-lac.vercel.app/sign-in">
+            Sign In
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+        <p class="safety">AJO CENTRAL records group activity. It does not hold or move your money.</p>
+      </div>
+    </main>
+    <script>
+      (function () {
+        function showOffline() {
+          if (window.location.pathname !== '/offline.html') {
+            window.location.replace('/offline.html');
+          }
+        }
+        if (!navigator.onLine) showOffline();
+        window.addEventListener('offline', showOffline);
+        document.querySelectorAll('[data-path]').forEach(function (link) {
+          link.addEventListener('click', function (event) {
+            if (!navigator.onLine) {
+              event.preventDefault();
+              showOffline();
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

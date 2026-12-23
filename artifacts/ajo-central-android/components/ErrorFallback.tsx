@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
-import { Feather } from '@expo/vector-icons';
+import { AppIcon } from '@/components/AppIcon';
 import { reloadAppAsync } from 'expo';
 
 export type ErrorFallbackProps = {
@@ -63,7 +63,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             },
           ]}
         >
-          <Feather name="alert-circle" size={20} color={colors.foreground} />
+          <AppIcon name="alert-circle" size={20} color={colors.foreground} />
         </Pressable>
       ) : null}
 
@@ -74,7 +74,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             { backgroundColor: colors.secondary, borderColor: colors.border },
           ]}
         >
-          <Feather name="alert-triangle" size={34} color={colors.primary} />
+          <AppIcon name="alert-triangle" size={34} color={colors.primary} />
         </View>
         <Text style={[styles.title, { color: colors.foreground }]}>
           AJO CENTRAL couldn’t open this screen
@@ -138,7 +138,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                     { opacity: pressed ? 0.6 : 1 },
                   ]}
                 >
-                  <Feather name="x" size={24} color={colors.foreground} />
+                  <AppIcon name="x" size={24} color={colors.foreground} />
                 </Pressable>
               </View>
 

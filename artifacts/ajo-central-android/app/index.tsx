@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Network from 'expo-network';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '@/components/AppIcon';
 import {
   WebView as NativeWebView,
   type WebViewMessageEvent,
@@ -248,6 +248,7 @@ function App() {
       setPrioritizedIssue('configuration');
       return;
     }
+
     setTargetUrl(new URL(path, serviceUrl).toString());
     setOpened(true);
     setLoading(true);
@@ -462,7 +463,7 @@ function LaunchScreen({
       >
         {previewMode && (
           <View style={styles.previewBanner}>
-            <Ionicons name="phone-portrait-outline" size={16} color={colors.primary} />
+            <AppIcon name="phone-portrait-outline" size={16} color={colors.primary} />
             <Text style={styles.previewBannerText}>ANDROID APP PREVIEW</Text>
           </View>
         )}
@@ -488,10 +489,10 @@ function LaunchScreen({
           {illustrationFailed ? (
             <View style={styles.launchArtworkFallback}>
               <View style={styles.launchFallbackPeople}>
-                <Ionicons name="people" size={54} color={colors.primary} />
+                <AppIcon name="people" size={54} color={colors.primary} />
               </View>
               <View style={styles.launchFallbackMoney}>
-                <Ionicons name="wallet" size={40} color={colors.primaryForeground} />
+                <AppIcon name="wallet" size={40} color={colors.primaryForeground} />
               </View>
             </View>
           ) : (
@@ -507,19 +508,19 @@ function LaunchScreen({
 
         <View style={styles.launchFeatureGrid}>
           <View style={styles.launchFeature}>
-            <Ionicons name="people-outline" size={23} color={colors.primary} />
+            <AppIcon name="people-outline" size={23} color={colors.primary} />
             <Text style={styles.launchFeatureText}>Manage your Ajo groups</Text>
           </View>
           <View style={styles.launchFeature}>
-            <Ionicons name="shield-checkmark-outline" size={23} color={colors.primary} />
+            <AppIcon name="shield-checkmark-outline" size={23} color={colors.primary} />
             <Text style={styles.launchFeatureText}>Track contributions</Text>
           </View>
           <View style={styles.launchFeature}>
-            <Ionicons name="stats-chart-outline" size={23} color={colors.primary} />
+            <AppIcon name="stats-chart-outline" size={23} color={colors.primary} />
             <Text style={styles.launchFeatureText}>View reports and history</Text>
           </View>
           <View style={styles.launchFeature}>
-            <Ionicons name="flash-outline" size={23} color={colors.primary} />
+            <AppIcon name="flash-outline" size={23} color={colors.primary} />
             <Text style={styles.launchFeatureText}>Simple, secure access</Text>
           </View>
         </View>
@@ -538,7 +539,7 @@ function LaunchScreen({
           testID="button-get-started"
         >
           <Text style={styles.launchPrimaryButtonText}>Get Started</Text>
-          <Ionicons name="arrow-forward" size={20} color={colors.primaryForeground} />
+          <AppIcon name="arrow-forward" size={20} color={colors.primaryForeground} />
         </Pressable>
 
         <View style={styles.launchSignInRow}>
@@ -553,12 +554,12 @@ function LaunchScreen({
             testID="button-sign-in"
           >
             <Text style={styles.launchSignInText}>Sign In</Text>
-            <Ionicons name="chevron-forward" size={17} color={colors.primary} />
+            <AppIcon name="chevron-forward" size={17} color={colors.primary} />
           </Pressable>
         </View>
 
         <View style={styles.launchSafety}>
-          <Ionicons name="lock-closed-outline" size={16} color={colors.primary} />
+          <AppIcon name="lock-closed-outline" size={16} color={colors.primary} />
           <Text style={styles.launchSafetyText}>
             {previewMode
               ? 'Install the Android app to sign in and open your savings book.'
@@ -627,7 +628,7 @@ function ConnectionScreen({
             <Text style={styles.brandTagline}>Save together · Grow together</Text>
           </View>
           <View style={styles.secureMark}>
-            <Ionicons name="shield-checkmark" size={19} color={colors.primary} />
+            <AppIcon name="shield-checkmark" size={19} color={colors.primary} />
           </View>
         </View>
 
@@ -643,7 +644,7 @@ function ConnectionScreen({
               {illustrationFailed ? (
                 <View style={styles.illustrationFallback}>
                   <View style={styles.fallbackIconCircle}>
-                    <Ionicons
+                    <AppIcon
                       name={isLoadingScreen ? 'people-outline' : 'cloud-offline-outline'}
                       size={42}
                       color={colors.primary}
@@ -651,7 +652,7 @@ function ConnectionScreen({
                   </View>
                   {!isLoadingScreen && (
                     <View style={styles.fallbackShield}>
-                      <Ionicons name="shield-checkmark" size={28} color={colors.primary} />
+                      <AppIcon name="shield-checkmark" size={28} color={colors.primary} />
                     </View>
                   )}
                 </View>
@@ -670,7 +671,7 @@ function ConnectionScreen({
             {isLoadingScreen ? (
               <ActivityIndicator size="large" color={colors.primary} />
             ) : (
-              <Ionicons
+              <AppIcon
                 name={previewMode ? 'phone-portrait-outline' : showReconnectStatus ? 'cloud-done-outline' : 'cloud-offline-outline'}
                 size={36}
                 color={colors.primary}
@@ -681,7 +682,7 @@ function ConnectionScreen({
           <Text style={styles.body}>{description}</Text>
           {showReconnectStatus && (
             <View style={styles.reconnectedNote}>
-              <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+              <AppIcon name="checkmark-circle" size={18} color={colors.primary} />
               <Text style={styles.reconnectedText}>
                 Your connection is back. Check the latest records before entering anything again.
               </Text>
@@ -691,7 +692,7 @@ function ConnectionScreen({
           {!isLoadingScreen && (
             <View style={styles.safetyCard}>
               <View style={styles.safetyIcon}>
-                <Ionicons name="lock-closed-outline" size={20} color={colors.primary} />
+                <AppIcon name="lock-closed-outline" size={20} color={colors.primary} />
               </View>
               <View style={styles.safetyCopy}>
                 <Text style={styles.safetyTitle}>Your funds remain with you</Text>
@@ -704,7 +705,7 @@ function ConnectionScreen({
 
           {statusMessage ? (
             <View style={styles.inlineMessage} accessibilityRole="alert">
-              <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+              <AppIcon name="information-circle-outline" size={18} color={colors.primary} />
               <Text style={styles.inlineMessageText}>{statusMessage}</Text>
             </View>
           ) : null}
@@ -726,9 +727,9 @@ function ConnectionScreen({
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <>
-                  <Ionicons name={buttonLabel === 'Check latest records' ? 'refresh' : 'wifi'} size={19} color={colors.primaryForeground} />
+                  <AppIcon name={buttonLabel === 'Check latest records' ? 'refresh' : 'wifi'} size={19} color={colors.primaryForeground} />
                   <Text style={styles.primaryButtonText}>{buttonLabel}</Text>
-                  <Ionicons name="arrow-forward" size={18} color={colors.primaryForeground} />
+                  <AppIcon name="arrow-forward" size={18} color={colors.primaryForeground} />
                 </>
               )}
             </Pressable>
@@ -745,7 +746,7 @@ function ConnectionScreen({
                 testID="button-internet-explanation"
               >
                 <Text style={styles.helpQuestion}>What do I need an internet connection for?</Text>
-                <Ionicons name={helpExpanded ? 'chevron-up' : 'chevron-down'} size={19} color={colors.primary} />
+                <AppIcon name={helpExpanded ? 'chevron-up' : 'chevron-down'} size={19} color={colors.primary} />
               </Pressable>
               {helpExpanded && (
                 <View style={styles.helpPanel} accessibilityRole="text" testID="text-internet-explanation">
@@ -760,7 +761,7 @@ function ConnectionScreen({
 
         {!isLoadingScreen && (
           <View style={styles.footer}>
-            <Ionicons name="checkmark-circle-outline" size={17} color={colors.mutedForeground} />
+            <AppIcon name="checkmark-circle-outline" size={17} color={colors.mutedForeground} />
             <Text style={styles.footerText}>Your signed-in account and group permissions stay in place.</Text>
           </View>
         )}

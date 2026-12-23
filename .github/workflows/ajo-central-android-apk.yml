@@ -1,4 +1,4 @@
-name: Build AJO CENTRAL Android APK
+name: Build AJO CENTRAL Capacitor APK
 
 on:
   workflow_dispatch:
@@ -14,12 +14,9 @@ on:
 permissions:
   contents: read
 
-env:
-  EXPO_PUBLIC_DOMAIN: ajo-central-v5-lac.vercel.app
-
 jobs:
   build-apk:
-    name: Build installable Android APK
+    name: Build installable Capacitor APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -41,55 +38,59 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
 
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Android project
-        run: pnpm --filter @workspace/ajo-central-android exec expo prebuild --platform android --no-install --clean
+      - name: Build the small local Capacitor shell
+        run: pnpm --filter @workspace/ajo-central-android run build:capacitor
 
-      - name: Limit APK to 32-bit and 64-bit ARM
-        working-directory: artifacts/ajo-central-android/android
+      - name: Generate Capacitor Android project
+        run: pnpm --filter @workspace/ajo-central-android exec cap add android
+
+      - name: Generate branded Android assets and connection fallback
+        working-directory: artifacts/ajo-central-android
         run: |
           set -eu
-          properties_file=gradle.properties
-          if grep -q '^reactNativeArchitectures=' "$properties_file"; then
-            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=armeabi-v7a,arm64-v8a/' "$properties_file"
-          else
-            printf '\nreactNativeArchitectures=armeabi-v7a,arm64-v8a\n' >> "$properties_file"
-          fi
-          grep -q '^reactNativeArchitectures=armeabi-v7a,arm64-v8a$' "$properties_file"
-          grep '^reactNativeArchitectures=' "$properties_file"
+          pnpm exec capacitor-assets generate --android --assetPath assets/images \
+            --iconBackgroundColor '#102B68' \
+            --splashBackgroundColor '#F5F8FF'
+          pnpm exec cap sync android
+          mkdir -p android/app/src/main/java/com/ajocentral/app
+          cp native/MainActivity.java android/app/src/main/java/com/ajocentral/app/MainActivity.java
 
       - name: Build APK
         working-directory: artifacts/ajo-central-android/android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Verify APK architecture contents
+      - name: Verify APK architectures and report size
         run: |
           set -eu
           apk=artifacts/ajo-central-android/android/app/build/outputs/apk/debug/app-debug.apk
           architectures=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" { print $2 }' | sort -u)
-          printf '%s\n' "$architectures"
-          for architecture in armeabi-v7a arm64-v8a; do
-            printf '%s\n' "$architectures" | grep -qx "$architecture"
-          done
-          unexpected=$(printf '%s\n' "$architectures" | grep -Ev '^(armeabi-v7a|arm64-v8a)$' || true)
-          if [ -n "$unexpected" ]; then
-            echo "Unexpected APK architectures: $unexpected" >&2
-            exit 1
+          if [ -z "$architectures" ]; then
+            echo "No native CPU libraries are packaged; the WebView APK runs on supported ARM phones without ABI-specific binaries."
+          else
+            printf '%s\n' "$architectures"
+            unexpected=$(printf '%s\n' "$architectures" | grep -Ev '^(armeabi-v7a|arm64-v8a)$' || true)
+            if [ -n "$unexpected" ]; then
+              echo "Unexpected APK architectures: $unexpected" >&2
+              exit 1
+            fi
           fi
+          du -h "$apk"
+          sha256sum "$apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AJO-CENTRAL-Android-APK
+          name: AJO-CENTRAL-Capacitor-Android-APK
           path: artifacts/ajo-central-android/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
