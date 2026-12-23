@@ -15,20 +15,32 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function AuthFrame({ children, note }: { children: ReactNode; note: string }) {
   return (
-    <div className="ajo-app">
+    <div className="ajo-app ajo-operator-auth">
       <div className="ajo-login-wrap">
-        <section className="ajo-login-side">
-          <Link href="/" className="ajo-brand" style={{ padding: 0 }}>
+        <section className="ajo-login-side ajo-operator-side">
+          <Link href="/" className="ajo-brand" style={{ padding: 0 }} data-testid="link-operator-auth-home">
             <img src={`${basePath}/logo.svg`} alt="" width={44} height={44} />
-        <span><span className="ajo-brand-name" style={{ display: 'block' }}>AJO CENTRAL</span><span className="ajo-brand-tag" style={{ display: 'block' }}>Save together · grow together</span></span>
+            <span><span className="ajo-brand-name" style={{ display: 'block' }}>AJO CENTRAL</span><span className="ajo-brand-tag" style={{ display: 'block' }}>Save together · grow together</span></span>
           </Link>
-          <div>
-            <h1 className="ajo-login-title">Your ajo book, kept straight.</h1>
+          <Link href="/member/sign-in" className="ajo-operator-member-shortcut" data-testid="link-member-sign-in-top">
+            Member access <span>Phone + PIN</span><b aria-hidden="true">→</b>
+          </Link>
+          <div className="ajo-operator-story">
+            <div className="ajo-operator-label"><span /> OPERATOR ACCESS</div>
+            <h1 className="ajo-login-title">The group book,<br /><em>in good hands.</em></h1>
             <p>{note}</p>
+            <div className="ajo-operator-art">
+              <img src={`${basePath}/images/community-hero.jpg`} alt="A Nigerian savings group with a shared naira savings bag" />
+              <span>For the people keeping every ajo record in order.</span>
+            </div>
           </div>
-          <p className="ajo-footnote" style={{ fontSize: 13 }}>Email and password only. The owner approves access to the book.</p>
+          <p className="ajo-footnote ajo-operator-footnote" style={{ fontSize: 13 }}>Owner-controlled access. Email sign-in is for group operators.</p>
         </section>
-        <section className="ajo-login-form-area">{children}</section>
+        <section className="ajo-login-form-area ajo-operator-form-area">
+          <div className="ajo-operator-form-kicker">GROUP OPERATOR <span>·</span> SECURE SIGN-IN</div>
+          {children}
+          <div className="ajo-member-switch">Here to check your own group record? <Link href="/member/sign-in" data-testid="link-member-sign-in">Member phone + PIN sign-in <span aria-hidden="true">→</span></Link></div>
+        </section>
       </div>
     </div>
   );
@@ -110,9 +122,9 @@ function VerificationNotice() {
         {message && <div className="ajo-notice" role="status"><CheckCircle2 size={18} />{message}</div>}
         {error && <div className="ajo-notice error" role="alert">{error}</div>}
         <div className="ajo-actions" style={{ marginTop: 18 }}>
-          <button className="ajo-btn" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'I verified my email'}</button>
-          <button className="ajo-btn secondary" disabled={busy} onClick={resend}>Send another email</button>
-          <button className="ajo-btn secondary" onClick={() => firebaseAuth && void signOut(firebaseAuth)}>Sign out</button>
+          <button className="ajo-btn" disabled={busy} onClick={check} data-testid="button-operator-verified">{busy ? 'Checking…' : 'I verified my email'}</button>
+          <button className="ajo-btn secondary" disabled={busy} onClick={resend} data-testid="button-operator-resend-verification">Send another email</button>
+          <button className="ajo-btn secondary" onClick={() => firebaseAuth && void signOut(firebaseAuth)} data-testid="button-operator-sign-out">Sign out</button>
         </div>
       </AuthCard>
     </AuthFrame>
@@ -151,16 +163,16 @@ export function SignInPage() {
       <AuthCard title="Sign in to your book">
         <form className="ajo-form" onSubmit={submit} noValidate>
           <Field id="sign-in-email" label="Email address">
-            <input id="sign-in-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="sign-in-email" data-testid="input-operator-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field id="sign-in-password" label="Password">
-            <input id="sign-in-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="sign-in-password" data-testid="input-operator-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           {error && <div className="ajo-notice error" role="alert">{error}</div>}
-          <button className="ajo-btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <button className="ajo-btn" type="submit" disabled={busy} data-testid="button-operator-sign-in">{busy ? 'Signing in…' : 'Sign in'}</button>
           <div className="ajo-actions" style={{ justifyContent: 'space-between' }}>
-            <Link href="/forgot-password" className="ajo-link">Forgot password?</Link>
-            <Link href="/sign-up" className="ajo-link">Create account</Link>
+            <Link href="/forgot-password" className="ajo-link" data-testid="link-operator-forgot-password">Forgot password?</Link>
+            <Link href="/sign-up" className="ajo-link" data-testid="link-operator-create-account">Create account</Link>
           </div>
         </form>
       </AuthCard>
@@ -202,18 +214,18 @@ export function SignUpPage() {
       <AuthCard title="Create your sign-in">
         <form className="ajo-form" onSubmit={submit} noValidate>
           <Field id="sign-up-email" label="Invited email address">
-            <input id="sign-up-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="sign-up-email" data-testid="input-operator-register-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field id="sign-up-password" label="Create a password">
-            <input id="sign-up-password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="sign-up-password" data-testid="input-operator-register-password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Field id="sign-up-confirm" label="Confirm password">
-            <input id="sign-up-confirm" type="password" autoComplete="new-password" required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+            <input id="sign-up-confirm" data-testid="input-operator-register-confirm-password" type="password" autoComplete="new-password" required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
           </Field>
           {error && <div className="ajo-notice error" role="alert">{error}</div>}
           <div className="ajo-notice"><LockKeyhole size={18} />Your account stays separate from savings data until your email is verified and the owner approves it.</div>
-          <button className="ajo-btn" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
-          <p className="ajo-help">Already signed up? <Link href="/sign-in" className="ajo-link">Sign in</Link></p>
+          <button className="ajo-btn" type="submit" disabled={busy} data-testid="button-operator-create-account">{busy ? 'Creating account…' : 'Create account'}</button>
+          <p className="ajo-help">Already signed up? <Link href="/sign-in" className="ajo-link" data-testid="link-operator-existing-account">Sign in</Link></p>
         </form>
       </AuthCard>
     </AuthFrame>
@@ -253,13 +265,13 @@ export function ForgotPasswordPage() {
           <form className="ajo-form" onSubmit={submit} noValidate>
             <p className="ajo-subtitle">Enter your email. If it has an account, we will send a reset link.</p>
             <Field id="reset-email" label="Email address">
-              <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="reset-email" data-testid="input-operator-reset-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             {error && <div className="ajo-notice error" role="alert">{error}</div>}
-            <button className="ajo-btn" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+          <button className="ajo-btn" type="submit" disabled={busy} data-testid="button-operator-send-reset">{busy ? 'Sending…' : 'Send reset link'}</button>
           </form>
         )}
-        <p className="ajo-help" style={{ marginTop: 16 }}><Link href="/sign-in" className="ajo-link">Back to sign in</Link></p>
+        <p className="ajo-help" style={{ marginTop: 16 }}><Link href="/sign-in" className="ajo-link" data-testid="link-operator-back-to-sign-in">Back to sign in</Link></p>
       </AuthCard>
     </AuthFrame>
   );

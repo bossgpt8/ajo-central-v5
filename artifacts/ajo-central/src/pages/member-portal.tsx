@@ -125,10 +125,14 @@ export function MemberAccessPage() {
       <main className="mp-access-layout">
         <section className="mp-access-intro">
           <div className="mp-overline"><span className="mp-live-dot" /> MEMBER ACCESS</div>
-          <h1>Your savings,<br /><em>clearly kept.</em></h1>
-          <p>A private view of your ajo group, contributions and receipts — in one simple place.</p>
-          <div className="mp-trust-line"><LockKeyhole size={17} /><span>Your PIN protects your member account.</span></div>
-          <div className="mp-access-index"><span>01</span><i /> <span>Personal</span><i /> <span>Protected</span><i /> <span>Clear</span></div>
+          <h1>Your ajo,<br /><em>kept together.</em></h1>
+          <p>Open a clear, private view of your approved group records, contributions and receipts.</p>
+          <div className="mp-community-art">
+            <img src={`${import.meta.env.BASE_URL}images/community-hero.jpg`} alt="A group of Nigerian savers gathered around a naira savings bag" data-testid="img-member-community-hero" />
+            <div className="mp-art-caption"><span>ONE GROUP, ONE CLEAR RECORD</span><b>Saving is easier together.</b></div>
+          </div>
+          <div className="mp-trust-line"><LockKeyhole size={17} /><span>Your phone number and PIN keep your member account private.</span></div>
+          <div className="mp-access-index"><span>01</span><i /> <span>Personal</span><i /> <span>Approved</span><i /> <span>Private</span></div>
         </section>
         <section className="mp-auth-card" aria-labelledby="member-access-title">
           <div className="mp-auth-card-top"><span className="mp-card-icon"><WalletCards size={21} /></span><span className="mp-small-label">YOUR MEMBER BOOK</span></div>
@@ -170,7 +174,7 @@ export function MemberAccessPage() {
             </form>
           )}
           {mode !== 'lookup' && <button type="button" className="mp-back-link" onClick={() => { setMode('lookup'); setError(''); setSuccess(''); }} data-testid="button-member-back"><ArrowLeft size={15} /> Use a different phone number</button>}
-          <div className="mp-staff-link"><span>Are you an operator?</span><Link href="/sign-in" data-testid="link-administrator-sign-in">Administrator sign-in <ChevronRight size={15} /></Link></div>
+          <div className="mp-staff-link"><span>Manage a savings group?</span><Link href="/sign-in" data-testid="link-administrator-sign-in">Operator sign-in <ChevronRight size={15} /></Link></div>
         </section>
       </main>
     </MemberFrame>
