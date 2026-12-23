@@ -27,7 +27,7 @@ public class MainActivity extends BridgeActivity {
                 WebResourceRequest request,
                 WebResourceError error
             ) {
-                if (request.isForMainFrame() && isOfflinePage(request.getUrl())) {
+                if (request.isForMainFrame() && isLocalFallbackPage(request.getUrl())) {
                     showEmergencyFallback(view);
                     return;
                 }
