@@ -185,7 +185,7 @@ function RequestStatus({ status }: { status: MemberCatalogGroup['requestStatus']
 export function MemberGroupsPage() {
   const [, setLocation] = useLocation();
   const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false, refetchInterval: 5000 } });
-  const catalog = useGetMemberCatalog({ query: { queryKey: getGetMemberCatalogQueryKey(), refetchInterval: 5000 } });
+  const catalog = useGetMemberCatalog({ query: { enabled: !!session.data?.account, queryKey: getGetMemberCatalogQueryKey(), refetchInterval: 5000 } });
   const join = useCreateMemberJoinRequest();
   const logout = useLogoutMemberAccount();
   const [error, setError] = useState('');

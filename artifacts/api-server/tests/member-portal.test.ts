@@ -12,8 +12,10 @@ test("member portal registration, cookies, roster privacy and group isolation", 
   const ids = {
     owner: randomUUID(),
     groups: [randomUUID(), randomUUID()],
-    people: [randomUUID(), randomUUID()],
-    members: [randomUUID(), randomUUID()],
+    people: [randomUUID(), randomUUID(), randomUUID()],
+    members: [randomUUID(), randomUUID(), randomUUID()],
+    cycle: randomUUID(),
+    obligation: randomUUID(),
   };
   const phoneDigits = String(Math.floor(Math.random() * 10_000_000_000)).padStart(10, "0");
   const phone = `080${phoneDigits.slice(0, 8)}`;
@@ -39,13 +41,16 @@ test("member portal registration, cookies, roster privacy and group isolation", 
   }
 
   try {
-    for (const [index, groupId] of ids.groups.entries()) {
+    for (const groupId of ids.groups) {
       await pool.query(
         `INSERT INTO ajo_groups
          (id,name,description,amount,schedule,collection_dates,policy,status)
          VALUES ($1,$2,'Portal test group',100000,'{}','[]','{}','active')`,
         [groupId, `Member portal test ${randomUUID()}`],
       );
+    }
+    for (const [index, memberId] of ids.members.entries()) {
+      const groupId = ids.groups[index < 2 ? 0 : 1]!;
       await pool.query("INSERT INTO ajo_people (id,name,phone) VALUES ($1,$2,$3)", [
         ids.people[index]!,
         `Roster member ${index + 1}`,
@@ -54,9 +59,19 @@ test("member portal registration, cookies, roster privacy and group isolation", 
       await pool.query(
         `INSERT INTO ajo_members (id,person_id,group_id,name,phone,notes,slot,status)
          VALUES ($1,$2,$3,$4,$5,'',$6,'active')`,
-        [ids.members[index]!, ids.people[index]!, groupId, `Roster member ${index + 1}`, `0803000000${index + 1}`, index + 1],
+        [memberId, ids.people[index]!, groupId, `Roster member ${index + 1}`, `0803000000${index + 1}`, index + 1],
       );
     }
+    await pool.query(
+      `INSERT INTO ajo_cycles (id,group_id,number,status,contribution_dates,collection_dates,policy)
+       VALUES ($1,$2,1,'active','[]','[]','{}')`,
+      [ids.cycle, ids.groups[0]],
+    );
+    await pool.query(
+      `INSERT INTO ajo_obligations (id,group_id,cycle_id,member_id,due_date,original_date,amount,original_amount)
+       VALUES ($1,$2,$3,$4,'2026-04-01','2026-04-01',100000,100000)`,
+      [ids.obligation, ids.groups[0], ids.cycle, ids.members[1]],
+    );
     await pool.query(
       "INSERT INTO ajo_users (id,name,email,role,status) VALUES ($1,'Portal test owner',$2,'owner','active')",
       [ids.owner, `${randomUUID()}@example.test`],
@@ -115,6 +130,8 @@ test("member portal registration, cookies, roster privacy and group isolation", 
     assert.equal(approvedGroup.status, 200);
     const groupBody = await approvedGroup.json();
     assert.equal(groupBody.members[0].phone, "08030000001");
+    assert.equal(groupBody.contributions[0].memberName, "Roster member 2", "approved members can view another member's payment status");
+    assert.equal(groupBody.contributions[0].status, "unpaid");
 
     const crossGroup = await fetch(`${baseUrl}/member/groups/${ids.groups[1]}`, { headers: { cookie: cookies } });
     assert.equal(crossGroup.status, 404);
@@ -126,6 +143,32 @@ test("member portal registration, cookies, roster privacy and group isolation", 
     assert.equal((await joinRequest.json()).status, "pending");
     const stillPrivate = await fetch(`${baseUrl}/member/groups/${ids.groups[1]}`, { headers: { cookie: cookies } });
     assert.equal(stillPrivate.status, 404);
+
+    const correctionBody = {
+      groupId: ids.groups[0],
+      recordType: "contribution",
+      recordId: ids.obligation,
+      details: "Please review this contribution record",
+    };
+    const correctionWithoutCsrf = await post("/member/correction-requests", correctionBody);
+    assert.equal(correctionWithoutCsrf.status, 403);
+    const correction = await post("/member/correction-requests", correctionBody, true);
+    assert.equal(correction.status, 201);
+    const correctionResult = await correction.json();
+    const savedCorrection = (await pool.query(
+      "SELECT member_id,record_member_id,status FROM ajo_member_correction_requests WHERE id=$1",
+      [correctionResult.requestId],
+    )).rows[0];
+    assert.equal(savedCorrection.member_id, ids.members[0]);
+    assert.equal(savedCorrection.record_member_id, ids.members[1], "members may request review of any visible group record");
+    assert.equal(savedCorrection.status, "pending");
+    const correctedGroup = await fetch(`${baseUrl}/member/groups/${ids.groups[0]}`, { headers: { cookie: cookies } });
+    const correctedGroupBody = await correctedGroup.json();
+    assert.equal(correctedGroupBody.correctionRequests[0].recordMemberName, "Roster member 2");
+    const duplicateCorrection = await post("/member/correction-requests", correctionBody, true);
+    assert.equal(duplicateCorrection.status, 409);
+    const crossGroupCorrection = await post("/member/correction-requests", { ...correctionBody, groupId: ids.groups[1] }, true);
+    assert.equal(crossGroupCorrection.status, 404);
 
     const logout = await post("/member/auth/logout", {}, true);
     assert.equal(logout.status, 200);
@@ -140,6 +183,8 @@ test("member portal registration, cookies, roster privacy and group isolation", 
       await pool.query("DELETE FROM ajo_member_access WHERE account_id=$1", [accountId]);
       await pool.query("DELETE FROM ajo_member_accounts WHERE id=$1", [accountId]);
     }
+    await pool.query("DELETE FROM ajo_obligations WHERE id=$1", [ids.obligation]);
+    await pool.query("DELETE FROM ajo_cycles WHERE id=$1", [ids.cycle]);
     await pool.query("DELETE FROM ajo_members WHERE id=ANY($1)", [ids.members]);
     await pool.query("DELETE FROM ajo_people WHERE id=ANY($1)", [ids.people]);
     await pool.query("DELETE FROM ajo_groups WHERE id=ANY($1)", [ids.groups]);
