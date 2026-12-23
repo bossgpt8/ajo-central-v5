@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
-import { Archive, CirclePause, CirclePlay, Pencil, Plus, RefreshCw, Scale, Trash2, XCircle } from 'lucide-react';
+import { Archive, ArrowRight, CirclePause, CirclePlay, Pencil, Plus, RefreshCw, Scale, Trash2, Users, XCircle } from 'lucide-react';
 import type { AjoGroup } from '@workspace/api-client-react';
 import { useLookups, useWs } from '@/lib/ws';
 import { can, isOwner } from '@/lib/access';
-import { basisPointsToPercent, formatDate, formatKobo, nairaToKobo } from '@/lib/money';
+import { basisPointsToPercent, big, formatDate, formatKobo, nairaToKobo } from '@/lib/money';
 import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status, entitlementStatus, requireReason, type Tone } from '@/components/ajo';
 import { GroupForm } from '@/components/group-form';
 
@@ -81,24 +81,33 @@ export function GroupsPage() {
       {list.length === 0 ? (
         <div className="ajo-card"><Empty title={ws.groups.length ? 'No groups match' : 'No groups yet'} detail={ws.groups.length ? 'Try another search or filter.' : isOwner(ws.user) ? 'Add a group name and contribution amount. You can add people and review the schedule next.' : 'No groups are assigned to you yet.'} action={!ws.groups.length && isOwner(ws.user) ? <button className="ajo-btn" onClick={() => setEditing('new')}>Set up a group</button> : undefined} /></div>
       ) : (
-        <div className="ajo-table-wrap">
-          <table className="ajo-table">
-            <thead><tr><th>Group</th><th>Contribution</th><th>Dates</th><th>Members</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              {list.map((g) => { const st = groupTone(g.status); const count = ws.members.filter((m) => m.groupId === g.id && m.status !== 'exited').length; return (
-                <tr key={g.id} data-testid={`row-group-${g.id}`}>
-                  <td><Link href={`/groups/${g.id}`} className="ajo-row-title" style={{ color: 'var(--brand-dark)' }}>{g.name}</Link></td>
-                  <td className="money">{formatKobo(g.amount)}</td>
-                  <td>{scheduleText(g)}</td>
-                  <td>{count}</td>
-                  <td><Status kind={st.kind}>{st.label}</Status></td>
-                  <td><div className="ajo-actions" style={{ flexWrap: 'nowrap' }}>
-                    <Link href={`/groups/${g.id}`} className="ajo-btn small secondary">Open</Link>
-                    {can(ws.user, 'manage_groups', g.id) && <button className="ajo-btn small soft" onClick={() => setEditing(g)} data-testid={`button-edit-group-${g.id}`}><Pencil size={15} />Edit</button>}
-                  </div></td>
-                </tr>); })}
-            </tbody>
-          </table>
+        <div className="ajo-group-list">
+          {list.map((g) => {
+            const st = groupTone(g.status);
+            const count = ws.members.filter((m) => m.groupId === g.id && m.status !== 'exited').length;
+            const activeCycle = ws.cycles.find((c) => c.groupId === g.id && c.status === 'active');
+            const nextDate = activeCycle?.contributionDates.find((date) => date >= ws.today);
+            return (
+              <article className="ajo-group-card" key={g.id} data-testid={`row-group-${g.id}`}>
+                <div className="ajo-group-card-top">
+                  <div className="ajo-group-avatar" aria-hidden="true"><Users size={20} /></div>
+                  <div className="ajo-group-card-title">
+                    <Link href={`/groups/${g.id}`} className="ajo-row-title">{g.name}</Link>
+                    <div className="ajo-row-detail">{count} member{count === 1 ? '' : 's'} · {scheduleText(g)}</div>
+                  </div>
+                  <Status kind={st.kind}>{st.label}</Status>
+                </div>
+                <div className="ajo-group-card-money">
+                  <div><span>Contribution</span><strong>{formatKobo(g.amount)}</strong></div>
+                  <div><span>Next due date</span><strong>{nextDate ? formatDate(nextDate) : 'Not scheduled'}</strong></div>
+                </div>
+                <div className="ajo-group-card-actions">
+                  <Link href={`/groups/${g.id}`} className="ajo-btn small secondary" data-testid={`link-open-group-${g.id}`}>Open group <ArrowRight size={15} /></Link>
+                  {can(ws.user, 'manage_groups', g.id) && <button className="ajo-btn small soft" onClick={() => setEditing(g)} data-testid={`button-edit-group-${g.id}`}><Pencil size={15} />Edit</button>}
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
       {editing && <GroupForm group={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
@@ -213,12 +222,39 @@ export function GroupDetailPage() {
   const active = cycles.find((c) => c.status === 'active');
   const members = ws.members.filter((m) => m.groupId === group.id).sort((a, b) => a.slot - b.slot);
   const ents = active ? ws.entitlements.filter((e) => e.cycleId === active.id) : [];
+  const currentMembers = members.filter((m) => m.status !== 'exited').length;
+  const nextCollection = ents
+    .filter((e) => e.status === 'pending' || e.status === 'partly_paid')
+    .sort((a, b) => a.collectionDate.localeCompare(b.collectionDate) || a.slot - b.slot)[0];
+  const totalCollected = ws.events
+    .filter((event) => event.groupId === group.id)
+    .reduce((total, event) => {
+      const amount = big(event.amount);
+      const absolute = amount < 0n ? -amount : amount;
+      if (event.kind === 'receipt') return total + absolute;
+      if (event.kind === 'receipt_cancel' || event.kind === 'refund') return total - absolute;
+      return total;
+    }, 0n);
   const canLife = isOwner(ws.user);
 
   return (
     <>
       <PageHead title={group.name} subtitle={group.description || scheduleText(group)}
         actions={<><Status kind={st.kind} testId="status-group">{st.label}</Status>{can(ws.user, 'manage_groups', group.id) && <button className="ajo-btn secondary" onClick={() => setDlg('edit')} data-testid="button-edit-group"><Pencil size={16} />Edit</button>}</>} />
+
+      <section className="ajo-group-overview" aria-label="Group at a glance">
+        <div className="ajo-group-overview-main">
+          <span className="ajo-group-avatar large"><Users size={25} /></span>
+          <div><span className="ajo-small-caps">At a glance</span><div className="ajo-group-overview-name">{group.name}</div><div className="ajo-row-detail">{active ? `Cycle ${active.number} is running` : 'No active cycle'} · {st.label}</div></div>
+        </div>
+        <div className="ajo-group-overview-metrics">
+          <div><span>Contribution</span><strong>{formatKobo(group.amount)}</strong></div>
+          <div><span>Current members</span><strong>{currentMembers}</strong></div>
+          <div><span>Total collected</span><strong>{formatKobo(totalCollected.toString())}</strong></div>
+          <div><span>Next collection</span><strong>{nextCollection ? formatDate(nextCollection.collectionDate) : 'Not scheduled'}</strong></div>
+          <div><span>Next payout target</span><strong>{nextCollection ? formatKobo(nextCollection.net) : 'Not scheduled'}</strong></div>
+        </div>
+      </section>
 
       {owner && (
         <section className="ajo-card">
@@ -266,6 +302,27 @@ export function GroupDetailPage() {
             <div key={c.id} className="ajo-list-row"><div><div className="ajo-row-title">Cycle {c.number}</div><div className="ajo-row-detail">{formatDate(c.contributionDates[0])} to {formatDate(c.collectionDates[c.collectionDates.length - 1] ?? c.contributionDates[c.contributionDates.length - 1])}</div></div><Status kind="good">Completed</Status></div>))}</div>
         )}
       </section>
+
+      {active && (
+        <section className="ajo-card ajo-section">
+          <SectionHead title="Collection order" detail="Who is due to collect, in order. Amounts shown are the planned net payout." />
+          {ents.length === 0 ? <Empty title="No collections in this cycle" detail="The collection plan will appear when it is available." /> : (
+            <div className="ajo-collection-order">
+              {[...ents].sort((a, b) => a.slot - b.slot).map((e) => {
+                const person = L.member(e.memberId);
+                const state = entitlementStatus(e);
+                return (
+                  <div className="ajo-collection-order-row" key={e.id} data-testid={`row-collection-order-${e.id}`}>
+                    <span className="ajo-order-number">{e.slot}</span>
+                    <div className="ajo-row-main"><div className="ajo-row-title">{person?.name ?? L.memberName(e.memberId)}</div><div className="ajo-row-detail">{formatDate(e.collectionDate)} · {formatKobo(e.net)} net</div></div>
+                    <Status kind={state.kind}>{state.label}</Status>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {canLife && (
         <section className="ajo-card ajo-section">

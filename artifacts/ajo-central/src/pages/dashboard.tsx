@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import { AlertTriangle, Banknote, CalendarDays, Coins, HandCoins, PiggyBank, WalletCards } from 'lucide-react';
+import { useGetAjoIdentityLinks, getGetAjoIdentityLinksQueryKey } from '@workspace/api-client-react';
+import { AlertTriangle, ArrowRight, Banknote, Clock3, Coins, FileText, LayoutGrid, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useLookups, useWs } from '@/lib/ws';
-import { big, formatDate, formatKobo } from '@/lib/money';
-import { can } from '@/lib/access';
+import { big, formatDate, formatDateTime, formatKobo, humanize } from '@/lib/money';
+import { can, isOwner } from '@/lib/access';
 import { Empty, PageHead, SectionHead, Stat, Status, entitlementStatus, obligationStatus } from '@/components/ajo';
 
 function addDays(date: string, days: number): string {
@@ -15,6 +16,15 @@ function addDays(date: string, days: number): string {
 export default function Dashboard() {
   const ws = useWs();
   const L = useLookups();
+  const owner = isOwner(ws.user);
+  const approvals = useGetAjoIdentityLinks({
+    query: {
+      enabled: owner,
+      queryKey: getGetAjoIdentityLinksQueryKey(),
+      refetchInterval: owner ? 30_000 : false,
+      refetchOnWindowFocus: true,
+    },
+  });
   const s = ws.summary;
   const today = ws.today;
   const weekAhead = addDays(today, 7);
@@ -29,31 +39,86 @@ export default function Dashboard() {
   const dueToDate = useMemo(() => ws.obligations.filter((o) => o.dueDate <= today && o.status !== 'waived'), [ws.obligations, today]);
   const expectedToDate = dueToDate.reduce((total, o) => total + big(o.amount), 0n);
   const coveredToDate = dueToDate.reduce((total, o) => total + big(o.covered), 0n);
-  const outstandingToDate = dueToDate.reduce((total, o) => {
-    const remaining = big(o.amount) - big(o.covered);
-    return total + (remaining > 0n ? remaining : 0n);
-  }, 0n);
   const overdueAmount = overdue.reduce((total, o) => {
     const remaining = big(o.amount) - big(o.covered);
     return total + (remaining > 0n ? remaining : 0n);
   }, 0n);
   const coverage = expectedToDate > 0n ? Number((coveredToDate * 100n) / expectedToDate) : 0;
+  const activeGroups = ws.groups.filter((g) => g.status === 'active').length;
+  const currentMembers = ws.members.filter((m) => m.status === 'active').length;
+  const recentActivity = useMemo(
+    () => [...ws.activity].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6),
+    [ws.activity],
+  );
 
   return (
     <>
-      <PageHead title={`Good day${ws.user.name ? ', ' + ws.user.name.split(' ')[0] : ''}`} subtitle={`What needs your attention on ${formatDate(today)}. Figures cover only the groups you can see.`}
-        actions={can(ws.user, 'approve_receipts') ? <Link href="/payments" className="ajo-btn" data-testid="link-record-payment"><Banknote size={17} />Record a payment</Link> : undefined} />
+      <section className="ajo-home-hero">
+        <div className="ajo-home-hero-copy">
+          <span className="ajo-home-eyebrow">Your savings book · {formatDate(today)}</span>
+          <h1>{ws.user.name ? `Hello, ${ws.user.name.split(' ')[0]}` : 'Welcome back'}</h1>
+          <p>Here is the latest from the groups you can see.</p>
+        </div>
+        <div className="ajo-home-actions">
+          {isOwner(ws.user) && <Link href="/groups" className="ajo-btn" data-testid="link-create-group"><Plus size={17} />Create Ajo Group</Link>}
+          {can(ws.user, 'approve_receipts') && <Link href="/payments" className="ajo-btn secondary" data-testid="link-record-payment"><Banknote size={17} />Record contribution</Link>}
+        </div>
+      </section>
 
-      <div className="ajo-grid three ajo-dashboard-stats">
-        <Stat label="Expected to date" value={formatKobo(expectedToDate.toString())} foot="Scheduled contributions due by today" icon={<PiggyBank size={19} />} testId="stat-expected" />
-        <Stat label="Cash received" value={formatKobo(s.received)} foot={`${coverage}% of due amounts covered`} icon={<Coins size={19} />} testId="stat-received" />
-        <Stat label="Still outstanding" value={formatKobo(outstandingToDate.toString())} foot="Due by today, including today" icon={<HandCoins size={19} />} testId="stat-outstanding" />
-        <Stat label="Overdue" value={formatKobo(overdueAmount.toString())} foot={`${overdue.length} contribution date${overdue.length === 1 ? '' : 's'} not covered`} icon={<AlertTriangle size={19} />} testId="stat-overdue" />
-        <Stat label="Unused member credit" value={formatKobo(s.credit)} foot="Money held, not yet applied" icon={<HandCoins size={19} />} testId="stat-credit" />
-        <Stat label="Paid out" value={formatKobo(s.payouts)} foot={`${formatKobo(s.pendingPayouts)} still to pay out`} icon={<WalletCards size={19} />} testId="stat-payouts" />
-        <Stat label="Organiser fees received" value={formatKobo(s.feesReceived)} foot="Kept separate from savings" icon={<CalendarDays size={19} />} testId="stat-fees" />
+      <div className="ajo-grid three ajo-dashboard-stats ajo-home-stats">
+        <Stat label="Active Ajo groups" value={String(activeGroups)} foot={`${ws.groups.length} groups you can see`} icon={<LayoutGrid size={19} />} testId="stat-active-groups" />
+        <Stat label="Current members" value={String(currentMembers)} foot="Active memberships" icon={<Users size={19} />} testId="stat-current-members" />
+        <Stat label="Money received" value={formatKobo(s.received)} foot={`${coverage}% of due amounts covered`} icon={<Coins size={19} />} testId="stat-received" />
+        {owner && <Stat label="Account requests" value={approvals.isLoading || approvals.error ? '—' : String(approvals.data?.requests.length ?? 0)} foot={approvals.error ? 'Could not check requests' : 'Owner review only'} icon={<ShieldCheck size={19} />} testId="stat-pending-approvals" />}
       </div>
-      <div className="ajo-card tight ajo-section"><div className="ajo-stat-label" style={{ marginBottom: 8 }}>Coverage of contributions due to date</div><div className="ajo-progress" role="progressbar" aria-label="Contribution coverage" aria-valuenow={Math.min(100, coverage)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.min(100, Math.max(0, coverage))}%` }} /></div></div>
+
+      <div className="ajo-grid two ajo-section ajo-home-overview">
+        <section className="ajo-card ajo-home-activity">
+          <SectionHead title="Recent activity" detail="Latest saved changes in your book."
+            actions={<Link href="/activity" className="ajo-btn small secondary">View all <ArrowRight size={15} /></Link>} />
+          {recentActivity.length === 0 ? <Empty title="No activity yet" detail="Saved changes will appear here as your group book is used." /> : (
+            <div className="ajo-list">
+              {recentActivity.map((item) => (
+                <div className="ajo-list-row ajo-activity-item" key={item.id} data-testid={`row-recent-activity-${item.id}`}>
+                  <span className="ajo-activity-mark"><Clock3 size={17} /></span>
+                  <div className="ajo-row-main">
+                    <div className="ajo-row-title">{humanize(item.action)}</div>
+                    <div className="ajo-row-detail">{item.actor}{item.groupId ? ` · ${L.groupName(item.groupId)}` : ''} · {formatDateTime(item.createdAt)}</div>
+                    {item.reason && <div className="ajo-row-detail">{item.reason}</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="ajo-card ajo-home-attention">
+          <SectionHead title="Needs attention" detail="Keep the next steps clear." />
+          <div className="ajo-list">
+            <Link href="/payments" className="ajo-list-row">
+              <span className="ajo-activity-mark"><AlertTriangle size={17} /></span>
+              <div className="ajo-row-main"><div className="ajo-row-title">Overdue contributions</div><div className="ajo-row-detail">{overdue.length} due dates · {formatKobo(overdueAmount)} still owed</div></div>
+              <ArrowRight size={17} />
+            </Link>
+            {owner && (
+              <Link href="/administrators" className="ajo-list-row" data-testid="link-pending-account-approvals">
+                <span className="ajo-activity-mark"><ShieldCheck size={17} /></span>
+                <div className="ajo-row-main"><div className="ajo-row-title">Sign-in requests</div><div className="ajo-row-detail">{approvals.isLoading ? 'Checking requests…' : approvals.error ? 'Unable to check right now' : `${approvals.data?.requests.length ?? 0} waiting for owner review`}</div></div>
+                <ArrowRight size={17} />
+              </Link>
+            )}
+            <Link href="/reports" className="ajo-list-row">
+              <span className="ajo-activity-mark"><FileText size={17} /></span>
+              <div className="ajo-row-main"><div className="ajo-row-title">View your report</div><div className="ajo-row-detail">Review collections and payouts from recorded data.</div></div>
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className="ajo-home-coverage">
+            <div className="ajo-section-head"><b>Contribution coverage</b><span>{coverage}%</span></div>
+            <div className="ajo-progress" role="progressbar" aria-label="Contribution coverage" aria-valuenow={Math.min(100, coverage)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.min(100, Math.max(0, coverage))}%` }} /></div>
+            <p className="ajo-help">Received against scheduled contributions due to date.</p>
+          </div>
+        </section>
+      </div>
 
       <div className="ajo-grid two ajo-section">
         <section className="ajo-card">

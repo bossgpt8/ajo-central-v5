@@ -226,6 +226,266 @@
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important;transition:none!important;animation:none!important; } }
 
+/* AJO CENTRAL — community savings book, built around the small-screen daily workflow. */
+.ajo-app-v5 {
+  --ink: #132f69;
+  --muted: #607497;
+  --line: #d9e5f8;
+  --paper: #f5f8ff;
+  --surface: #ffffff;
+  --brand: #1554df;
+  --brand-dark: #123eaa;
+  --brand-soft: #eaf1ff;
+  background: var(--paper);
+  color: var(--ink);
+}
+.ajo-app-v5 .ajo-layout { max-width: 1600px; background: var(--paper); }
+.ajo-app-v5 .ajo-sidebar {
+  background: #eef4ff;
+  border-right-color: #d6e3fa;
+  padding: 28px 17px 22px;
+}
+.ajo-app-v5 .ajo-brand-mark { background: #1554df; }
+.ajo-app-v5 .ajo-brand-name { color: #122e6f; letter-spacing: .035em; }
+.ajo-app-v5 .ajo-brand-tag { color: #637899; }
+.ajo-app-v5 .ajo-nav a { min-height: 46px; font-weight: 600; transition: background-color .16s ease, transform .16s ease; }
+.ajo-app-v5 .ajo-nav a:hover { transform: translateX(2px); }
+.ajo-app-v5 .ajo-nav a.active { background: #dce9ff; color: #1247bd; box-shadow: inset 3px 0 #1554df; }
+.ajo-app-v5 .ajo-main { padding-top: 28px; }
+.ajo-app-v5 .ajo-topbar { padding-bottom: 16px; border-bottom: 1px solid #dfe8f7; }
+.ajo-app-v5 .ajo-breadcrumb { color: #526c96; font-weight: 700; }
+.ajo-app-v5 .ajo-role { background: #e6efff; color: #1749b5; }
+.ajo-app-v5 .ajo-content { max-width: 1180px; margin: 0 auto; }
+.ajo-app-v5 h1 { color: #122e6f; }
+.ajo-app-v5 .ajo-card { border-color: #dfe8f6; box-shadow: 0 3px 14px rgba(28, 62, 119, .045); }
+.ajo-app-v5 .ajo-dashboard-stats .ajo-card { background: #fff; }
+.ajo-app-v5 .ajo-stat-icon { background: #e9f1ff; color: #1554df; }
+.ajo-app-v5 .ajo-stat-label { color: #536b91; font-weight: 600; }
+.ajo-app-v5 .ajo-stat-value { color: #123d99; }
+.ajo-app-v5 .ajo-btn { box-shadow: 0 2px 4px rgba(21, 84, 223, .11); transition: transform .14s ease, background-color .14s ease; }
+.ajo-app-v5 .ajo-btn:active { transform: scale(.98); }
+.ajo-app-v5 .ajo-btn.secondary { box-shadow: none; }
+.ajo-app-v5 .ajo-btn.soft { box-shadow: none; }
+.ajo-app-v5 .ajo-section-head h2 { color: #17366f; }
+.ajo-app-v5 .ajo-table th { color: #395882; background: #f0f5ff; }
+.ajo-app-v5 .ajo-form-card { background: #f3f7ff; border-color: #dce7f8; }
+.ajo-app-v5 .ajo-mobile-brand { display: none; }
+
+@media (min-width: 701px) {
+  .ajo-app-v5 .ajo-main { padding-bottom: 54px; }
+  .ajo-app-v5 .ajo-heading-row { align-items: center; }
+}
+@media (max-width: 700px) {
+  .ajo-app-v5 { background: #f4f7fd; }
+  .ajo-app-v5 .ajo-layout { min-height: 100dvh; }
+  .ajo-app-v5 .ajo-main { padding: 0 14px calc(112px + env(safe-area-inset-bottom)); }
+  .ajo-app-v5 .ajo-mobile-brand {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 62px;
+    margin: 0 -14px 20px;
+    padding: 8px 16px;
+    background: linear-gradient(110deg, #1049c9 0%, #1760e7 100%);
+    box-shadow: 0 3px 14px rgba(20, 68, 159, .2);
+    color: #fff;
+  }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand { min-width: 0; gap: 9px; color: #fff; }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand img {
+    width: 37px; height: 37px; border: 2px solid rgba(255,255,255,.82); border-radius: 12px;
+    background: #fff; padding: 2px;
+  }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand-name { color: #fff; font-size: 13px; }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand-tag { color: #dbe7ff; font-size: 10px; }
+  .ajo-app-v5 .ajo-mobile-page {
+    flex: 0 0 auto;
+    max-width: 44%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-left: 1px solid rgba(255,255,255,.34);
+    padding-left: 12px;
+    color: #e7efff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ajo-app-v5 .ajo-topbar { display: none; }
+  .ajo-app-v5 .ajo-heading-row { margin-bottom: 17px; }
+  .ajo-app-v5 .ajo-heading-row h1 { font-size: clamp(27px, 7vw, 34px); margin-bottom: 5px; }
+  .ajo-app-v5 .ajo-subtitle { font-size: 14px; line-height: 1.5; }
+  .ajo-app-v5 .ajo-grid.three.ajo-dashboard-stats { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .ajo-app-v5 .ajo-dashboard-stats .ajo-card.tight { min-height: 116px; padding: 13px 12px; border-radius: 16px; }
+  .ajo-app-v5 .ajo-dashboard-stats .ajo-stat-value { overflow-wrap: anywhere; font-size: clamp(17px, 5vw, 22px); }
+  .ajo-app-v5 .ajo-dashboard-stats .ajo-stat-label { font-size: 11px; }
+  .ajo-app-v5 .ajo-dashboard-stats .ajo-stat-foot { font-size: 10px; }
+  .ajo-app-v5 .ajo-mobile-nav {
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    bottom: 0;
+    padding: 7px 7px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid #dce6f5;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 -5px 20px rgba(28, 60, 110, .09);
+    backdrop-filter: blur(12px);
+  }
+  .ajo-app-v5 .ajo-mobile-nav a,
+  .ajo-app-v5 .ajo-mobile-nav button {
+    min-width: 0;
+    min-height: 48px;
+    gap: 3px;
+    padding: 4px 1px;
+    color: #657895;
+    font-size: 10px;
+    font-weight: 600;
+    transition: color .15s ease, transform .15s ease;
+  }
+  .ajo-app-v5 .ajo-mobile-nav a.active { color: #1554df; }
+  .ajo-app-v5 .ajo-mobile-nav a.active::before {
+    content: '';
+    width: 22px;
+    height: 3px;
+    margin-bottom: 1px;
+    border-radius: 9px;
+    background: #1554df;
+  }
+  .ajo-app-v5 .ajo-mobile-nav svg { width: 20px; height: 20px; }
+  .ajo-app-v5 .ajo-section { margin-top: 16px; }
+  .ajo-app-v5 .ajo-card { border-radius: 17px; padding: 15px; }
+  .ajo-app-v5 .ajo-section-head { gap: 8px; }
+  .ajo-app-v5 .ajo-section-head h2 { font-size: 17px; }
+  .ajo-app-v5 .ajo-list-row { align-items: flex-start; }
+  .ajo-app-v5 .ajo-row-title { font-size: 14px; }
+  .ajo-app-v5 .ajo-row-detail { font-size: 12px; }
+  .ajo-app-v5 .ajo-status { font-size: 11px; }
+  .ajo-app-v5 .ajo-btn { min-height: 46px; }
+  .ajo-app-v5 .ajo-actions { gap: 8px; }
+  .ajo-app-v5 .ajo-toolbar { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .ajo-app-v5 .ajo-toolbar > * { width: 100%; min-width: 0 !important; }
+  .ajo-app-v5 .ajo-form-row { gap: 12px; }
+  .ajo-app-v5 .ajo-table tbody tr { padding: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ajo-app-v5 .ajo-content { animation: ajo-enter .24s ease both; }
+  @keyframes ajo-enter { from { opacity: .82; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+.ajo-home-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 25px 28px; margin-bottom: 17px; border: 1px solid #d5e4ff; border-radius: 20px;
+  background: linear-gradient(115deg, #eaf2ff 0%, #f8fbff 74%);
+}
+.ajo-home-hero-copy { min-width: 0; }
+.ajo-home-eyebrow { color: #476798; font-size: 12px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+.ajo-home-hero h1 { margin: 7px 0 5px; font-size: clamp(28px, 4vw, 38px); }
+.ajo-home-hero p { margin: 0; color: #536b91; }
+.ajo-home-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.ajo-home-stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.ajo-home-overview { align-items: start; }
+.ajo-home-activity .ajo-list-row, .ajo-home-attention .ajo-list-row { text-decoration: none; }
+.ajo-activity-item { justify-content: flex-start; }
+.ajo-activity-mark {
+  display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
+  border-radius: 12px; color: #1554df; background: #e9f1ff;
+}
+.ajo-home-coverage { margin-top: 17px; padding: 15px; border-radius: 14px; background: #f1f6ff; }
+.ajo-home-coverage .ajo-section-head { margin-bottom: 10px; color: #284b83; }
+.ajo-home-coverage .ajo-section-head span { color: #1454d8; font-variant-numeric: tabular-nums; font-weight: 800; }
+.ajo-home-coverage p { margin: 8px 0 0; }
+
+.ajo-group-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.ajo-group-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: 0 3px 14px rgba(28,62,119,.045); }
+.ajo-group-card-top { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ajo-group-card-title { flex: 1; min-width: 0; }
+.ajo-group-card-title .ajo-row-title { display: inline-block; color: var(--brand-dark); font-size: 17px; }
+.ajo-group-card-title .ajo-row-detail { margin-top: 4px; }
+.ajo-group-avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 15px; color: #1554df; background: #e8f0ff; }
+.ajo-group-card-money { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 17px 0; padding: 13px 0; border-top: 1px solid #edf1f8; border-bottom: 1px solid #edf1f8; }
+.ajo-group-card-money > div { display: grid; gap: 5px; min-width: 0; }
+.ajo-group-card-money span, .ajo-group-overview-metrics span { color: #687b98; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.ajo-group-card-money strong { overflow-wrap: anywhere; color: #153e94; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ajo-group-card-actions { display: flex; gap: 8px; }
+.ajo-group-card-actions .ajo-btn { flex: 1; }
+.ajo-group-overview { margin-bottom: 18px; overflow: hidden; border: 1px solid #d5e3fa; border-radius: 19px; background: #fff; box-shadow: 0 3px 14px rgba(28,62,119,.05); }
+.ajo-group-overview-main { display: flex; align-items: center; gap: 13px; padding: 19px 21px; background: linear-gradient(110deg,#e9f1ff,#f8fbff); }
+.ajo-group-avatar.large { flex-basis: 58px; width: 58px; height: 58px; border-radius: 19px; }
+.ajo-group-overview-name { margin-top: 3px; color: #123776; font-size: 21px; font-weight: 800; }
+.ajo-group-overview-metrics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.ajo-group-overview-metrics > div { display: grid; align-content: center; gap: 6px; min-height: 78px; padding: 14px 19px; border-right: 1px solid #e7edf6; }
+.ajo-group-overview-metrics > div:last-child { border: 0; }
+.ajo-group-overview-metrics strong { color: #173f95; font-size: 17px; font-variant-numeric: tabular-nums; }
+.ajo-collection-order { display: grid; gap: 0; }
+.ajo-collection-order-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #edf1f8; }
+.ajo-collection-order-row:last-child { border-bottom: 0; }
+.ajo-order-number { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 12px; background: #edf3ff; color: #1749b4; font-weight: 800; }
+
+.ajo-approval-explainer { margin: 4px 0 17px; }
+.ajo-approval-list { display: grid; gap: 12px; }
+.ajo-approval-card { padding: 17px; border: 1px solid #dbe5f3; border-radius: 16px; background: #fff; }
+.ajo-approval-card-head { display: flex; align-items: center; gap: 11px; }
+.ajo-approval-avatar { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; color: #fff; background: #1554df; font-size: 13px; font-weight: 800; }
+.ajo-approval-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0 53px; color: #526b91; font-size: 12px; font-weight: 700; }
+.ajo-approval-copy { margin: 14px 0 15px; padding: 11px 13px; border-radius: 11px; background: #f3f7ff; color: #536b91; font-size: 13px; }
+.ajo-approval-actions { margin-left: 53px; }
+.ajo-approval-skeleton { display: grid; gap: 10px; }
+.ajo-approval-error { display: grid; justify-items: start; gap: 10px; }
+
+.ajo-report-filters { margin-bottom: 17px; padding: 17px; }
+.ajo-report-filter-grid { display: grid; grid-template-columns: minmax(180px,1.4fr) repeat(2,minmax(140px,1fr)); gap: 12px; }
+.ajo-report-filter-grid .ajo-field { gap: 6px; }
+.ajo-report-filter-grid .ajo-field > span { color: #4e668d; font-size: 12px; font-weight: 700; }
+.ajo-report-summary { margin: 18px 0 11px; }
+.ajo-report-summary-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.ajo-report-summary-head h2 { margin: 4px 0 0; color: #153b84; font-size: 21px; }
+.ajo-report-period { padding: 7px 10px; border: 1px solid #dce7f7; border-radius: 999px; background: #f6f9ff; color: #506b93; font-size: 11px; font-weight: 700; }
+.ajo-report-footnote { display: flex; align-items: flex-start; gap: 7px; margin-top: 15px; }
+.ajo-report-check { color: #267146; }
+
+@media (max-width: 700px) {
+  .ajo-home-hero { display: block; padding: 19px 17px; margin-bottom: 12px; border-radius: 17px; }
+  .ajo-home-eyebrow { font-size: 10px; }
+  .ajo-home-hero h1 { margin-top: 5px; font-size: 29px; }
+  .ajo-home-hero p { font-size: 13px; }
+  .ajo-home-actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: 15px; }
+  .ajo-home-actions .ajo-btn { min-width: 0; padding: 9px; font-size: 12px; gap: 6px; }
+  .ajo-home-stats { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 9px !important; }
+  .ajo-home-overview { grid-template-columns: 1fr !important; }
+  .ajo-activity-item { padding: 12px 0; }
+  .ajo-activity-mark { flex-basis: 32px; width: 32px; height: 32px; }
+  .ajo-group-list { grid-template-columns: 1fr; gap: 10px; }
+  .ajo-group-card { padding: 14px; border-radius: 16px; }
+  .ajo-group-card-money { margin: 13px 0; padding: 11px 0; }
+  .ajo-group-card-title .ajo-row-title { font-size: 16px; }
+  .ajo-group-overview { border-radius: 16px; }
+  .ajo-group-overview-main { padding: 15px; }
+  .ajo-group-overview-metrics { grid-template-columns: 1fr 1fr; }
+  .ajo-group-overview-metrics > div { min-height: 66px; padding: 11px 13px; border-bottom: 1px solid #e7edf6; }
+  .ajo-group-overview-metrics > div:nth-child(2) { border-right: 0; }
+  .ajo-group-overview-metrics > div:nth-child(2n) { border-right: 0; }
+  .ajo-group-overview-metrics > div:last-child { border-bottom: 0; }
+  .ajo-group-overview-metrics strong { font-size: 15px; }
+  .ajo-collection-order-row { gap: 9px; }
+  .ajo-collection-order-row .ajo-status { max-width: 115px; }
+  .ajo-approval-card { padding: 14px; }
+  .ajo-approval-card-head { flex-wrap: wrap; }
+  .ajo-approval-card-head .ajo-status { margin-left: auto; }
+  .ajo-approval-meta, .ajo-approval-actions { margin-left: 0; }
+  .ajo-approval-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .ajo-approval-actions .ajo-btn { font-size: 12px; padding: 8px; }
+  .ajo-report-filter-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ajo-report-filter-grid .ajo-field:first-child { grid-column: 1 / -1; }
+  .ajo-report-summary-head { align-items: flex-start; flex-direction: column; }
+  .ajo-report-summary-head h2 { font-size: 19px; }
+  .ajo-report-stats { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 9px !important; }
+  .ajo-report-stats .ajo-card { padding: 13px; }
+  .ajo-report-stats .ajo-stat-label { font-size: 11px; line-height: 1.35; }
+  .ajo-report-stats .ajo-stat-value { font-size: clamp(18px,5vw,22px); overflow-wrap: anywhere; }
+  .ajo-report-stats .ajo-stat-foot { font-size: 10px; }
+  .ajo-report-period { white-space: normal; }
+}
+
 /* The production app keeps the approved blue-and-white v5 styling while using
    the same live, permission-checked pages and data as the original interface. */
 .ajo-app-v5 {
@@ -310,4 +570,45 @@
   .ajo-app-v5 .ajo-table td:last-child { grid-column: 1 / -1; }
   .ajo-app-v5 .ajo-table td .ajo-actions { align-items: stretch; }
   .ajo-app-v5 .ajo-table td .ajo-btn { min-height: 40px; }
+}
+
+/* Final mobile overrides keep the brand bar edge-to-edge and respect phone safe areas. */
+@media(max-width:700px) {
+  .ajo-app-v5 .ajo-main { padding: 0 14px calc(112px + env(safe-area-inset-bottom)); }
+  .ajo-app-v5 .ajo-mobile-brand {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 62px;
+    margin: 0 -14px 20px;
+    padding: 8px 16px;
+    background: linear-gradient(110deg, #1049c9 0%, #1760e7 100%);
+    box-shadow: 0 3px 14px rgba(20, 68, 159, .2);
+    color: #fff;
+  }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand img {
+    width: 37px;
+    height: 37px;
+    border: 2px solid rgba(255,255,255,.82);
+    border-radius: 12px;
+    background: #fff;
+    padding: 2px;
+  }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand-name { color: #fff; font-size: 13px; }
+  .ajo-app-v5 .ajo-mobile-brand .ajo-brand-tag { color: #dbe7ff; font-size: 10px; }
+  .ajo-app-v5 .ajo-mobile-page {
+    max-width: 44%;
+    overflow: hidden;
+    border-left: 1px solid rgba(255,255,255,.34);
+    padding-left: 12px;
+    color: #e7efff;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ajo-app-v5 .ajo-group-overview-metrics > div:nth-child(2n) { border-right: 0; }
+  .ajo-app-v5 .ajo-group-overview-metrics > div:last-child { grid-column: 1 / -1; }
 }

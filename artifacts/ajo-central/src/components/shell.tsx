@@ -17,41 +17,41 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 type NavItem = { href: string; label: string; icon: typeof Home; show?: (u: AjoUser) => boolean };
 const NAV: { section: string; items: NavItem[] }[] = [
-  { section: 'Every day', items: [
-    { href: '/dashboard', label: 'Today', icon: Home },
-    { href: '/payments', label: 'Payments', icon: Banknote },
-    { href: '/advances', label: 'Advances and credit', icon: ArrowDownToLine },
+  { section: 'Daily work', items: [
+    { href: '/dashboard', label: 'Home', icon: Home },
+    { href: '/payments', label: 'Contributions', icon: Banknote },
+    { href: '/advances', label: 'Pay ahead', icon: ArrowDownToLine },
     { href: '/payouts', label: 'Payouts', icon: WalletCards },
-    { href: '/calendar', label: 'Collection calendar', icon: CalendarDays },
+    { href: '/calendar', label: 'Dates', icon: CalendarDays },
   ] },
-  { section: 'Groups and people', items: [
+  { section: 'Groups and members', items: [
     { href: '/groups', label: 'Groups', icon: LayoutGrid },
     { href: '/members', label: 'Members', icon: Users },
-    { href: '/collection-numbers', label: 'Collection numbers', icon: ClipboardList },
-    { href: '/history', label: 'Contribution history', icon: Clock3 },
+    { href: '/collection-numbers', label: 'Collection order', icon: ClipboardList },
+    { href: '/history', label: 'Money history', icon: Clock3 },
   ] },
-  { section: 'Records and access', items: [
+  { section: 'People and records', items: [
     { href: '/reports', label: 'Reports', icon: FileText, show: (u) => can(u, 'view_reports') || can(u, 'export') },
-    { href: '/activity', label: 'Activity', icon: Activity, show: (u) => can(u, 'view_activity') },
-    { href: '/administrators', label: 'Administrators', icon: ShieldCheck, show: (u) => u.role === 'owner' || can(u, 'manage_staff') },
+    { href: '/activity', label: 'Change history', icon: Activity, show: (u) => can(u, 'view_activity') },
+    { href: '/administrators', label: 'People and approvals', icon: ShieldCheck, show: (u) => u.role === 'owner' || can(u, 'manage_staff') },
     { href: '/settings', label: 'Settings', icon: Settings },
     { href: '/design-comparison', label: 'Design comparison', icon: LayoutGrid, show: (u) => import.meta.env.DEV && u.role === 'owner' },
   ] },
 ];
 const MOBILE = ['/dashboard', '/payments', '/members', '/payouts'];
-const MOBILE_V5 = ['/dashboard', '/payments', '/payouts', '/groups'];
+const MOBILE_V5 = ['/dashboard', '/groups', '/reports', '/settings'];
 const MOBILE_LABELS: Record<string, string> = {
   '/dashboard': 'Home',
-  '/payments': 'Payments',
-  '/payouts': 'Collections',
   '/groups': 'Groups',
+  '/reports': 'Reports',
+  '/settings': 'Settings',
 };
 
 function Brand() {
   return (
     <Link href="/dashboard" className="ajo-brand" data-testid="link-brand">
       <img src={`${basePath}/logo.svg`} alt="" width={40} height={40} style={{ borderRadius: 13 }} />
-      <span><span className="ajo-brand-name" style={{ display: 'block' }}>AJO CENTRAL</span><span className="ajo-brand-tag" style={{ display: 'block' }}>Savings group book</span></span>
+      <span><span className="ajo-brand-name" style={{ display: 'block' }}>AJO CENTRAL</span><span className="ajo-brand-tag" style={{ display: 'block' }}>Save together · grow together</span></span>
     </Link>
   );
 }
@@ -85,8 +85,8 @@ function AccessGuidance({ status, code, message, onRetry }: { status?: number; c
     return (
       <Centered>
         <h1>Waiting for owner approval</h1>
-        <p className="ajo-subtitle">Your verified sign-in{email ? <> for <b data-testid="text-signed-in-email">{email}</b></> : null} matches an AJO account. The owner must approve this Firebase account before any savings records appear.</p>
-        <div className="ajo-notice">Ask the AJO CENTRAL owner to open Administrators and review the pending account request.</div>
+        <p className="ajo-subtitle">Your verified sign-in{email ? <> for <b data-testid="text-signed-in-email">{email}</b></> : null} matches an AJO account. The owner must approve your access before any savings records appear.</p>
+        <div className="ajo-notice">Ask the AJO CENTRAL owner to open People and approvals and review your request.</div>
         <p className="ajo-help">No financial data was loaded.</p>
         <div className="ajo-actions"><button type="button" className="ajo-btn" onClick={onRetry} data-testid="button-retry-access"><RefreshCw size={16} />Check again</button><SignOutButton /></div>
       </Centered>
@@ -99,12 +99,12 @@ function AccessGuidance({ status, code, message, onRetry }: { status?: number; c
     return (
       <Centered>
         <h1>Your account is not set up for AJO CENTRAL yet</h1>
-        <p className="ajo-subtitle">You are signed in{email ? <> as <b data-testid="text-signed-in-email">{email}</b></> : null}, but this book is invite-only. No savings records are shown until the owner has invited this exact email and approved its Firebase account.</p>
+        <p className="ajo-subtitle">You are signed in{email ? <> as <b data-testid="text-signed-in-email">{email}</b></> : null}, but this book is invite-only. The owner must invite this exact email and approve your access before savings records appear.</p>
         <div className="ajo-form-card">
           <b>What to do next</b>
           <ol style={{ margin: '8px 0 0', paddingLeft: 20, lineHeight: 1.7 }}>
-            <li>Ask the AJO CENTRAL owner to invite this email address from the Administrators page.</li>
-            <li>After the invitation, create a Firebase sign-in, verify your email and ask the owner to approve the account link.</li>
+            <li>Ask the AJO CENTRAL owner to invite this email address from People and access.</li>
+            <li>After the invitation, create a sign-in with this email, verify it and ask the owner to approve your access.</li>
             <li>If you were suspended, ask the owner to reactivate your access.</li>
             <li>If you are the owner and see this, your owner account has not been nominated and verified yet. Contact the person setting up the app. Signing up first does not make anyone the owner.</li>
           </ol>
@@ -204,7 +204,10 @@ export function Shell({ children, variant = 'v5' }: { children: ReactNode; varia
               </div>
             </aside>
             <main className="ajo-main">
-              <header className="ajo-mobile-brand"><Brand /></header>
+              <header className="ajo-mobile-brand">
+                <Brand />
+                <span className="ajo-mobile-page">{current?.label ?? 'Savings book'}</span>
+              </header>
               <header className="ajo-topbar">
                 <div className="ajo-breadcrumb">AJO CENTRAL <ChevronRight size={13} style={{ verticalAlign: 'middle' }} /> {location === '/dashboard-original' ? 'Today' : current?.label ?? 'Page'}</div>
                 <div className="ajo-top-actions">

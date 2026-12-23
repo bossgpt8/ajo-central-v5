@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { CheckCircle2, Download, Printer } from 'lucide-react';
 import { useExportAjoReport, getExportAjoReportQueryKey, type ExportAjoReportParams } from '@workspace/api-client-react';
 import { useLookups, useWs } from '@/lib/ws';
 import { can } from '@/lib/access';
@@ -65,13 +65,25 @@ export function ReportsPage() {
         </>} />
       {can(ws.user, 'export') && <p className="ajo-help">CSV files contain member names and phone numbers. Store them carefully.</p>}
       {err && <div className="ajo-notice error" role="alert">{err}</div>}
-      <div className="ajo-toolbar">
-        <select className="ajo-search" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Group" data-testid="select-report-group"><option value="">All groups</option>{ws.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
-        <input className="ajo-search" style={{ flex: '0 0 170px' }} type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" data-testid="input-report-from" />
-        <input className="ajo-search" style={{ flex: '0 0 170px' }} type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" data-testid="input-report-to" />
-      </div>
+      <section className="ajo-card ajo-report-filters">
+        <SectionHead title="Choose what to include" detail="These filters change the figures and exported report." />
+        <div className="ajo-report-filter-grid">
+          <label className="ajo-field"><span>Group</span>
+            <select className="ajo-search" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Group" data-testid="select-report-group"><option value="">All groups</option>{ws.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+          </label>
+          <label className="ajo-field"><span>From</span>
+            <input className="ajo-search" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" data-testid="input-report-from" />
+          </label>
+          <label className="ajo-field"><span>To</span>
+            <input className="ajo-search" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" data-testid="input-report-to" />
+          </label>
+        </div>
+      </section>
       <Segmented label="Count contributions by" value={basis} onChange={(v) => setBasis(v as ReportBasis)} options={[{ value: 'received', label: 'Date money arrived' }, { value: 'due', label: 'Date it was due' }]} />
-      <div className="ajo-grid three">
+      <div className="ajo-report-summary">
+        <div className="ajo-report-summary-head"><div><span className="ajo-small-caps">Report overview</span><h2>{basis === 'received' ? 'Money recorded' : 'Contribution dates due'}</h2></div><span className="ajo-report-period">{from || to ? `${from ? formatDate(from) : 'Any date'} – ${to ? formatDate(to) : formatDate(ws.today)}` : 'All recorded dates'}</span></div>
+      </div>
+      <div className="ajo-grid three ajo-report-stats">
         {basis === 'received'
           ? <Stat label="Net money received" value={formatKobo(t.received)} foot={`${t.receiptCount} receipts, less cancellations and refunds`} testId="text-report-received" />
           : <Stat label="Covered for dates due" value={formatKobo(t.coveredDue)} foot={`of ${formatKobo(t.expected)} expected`} testId="text-report-covered" />}
@@ -81,7 +93,7 @@ export function ReportsPage() {
         <Stat label="Organiser fees received separately" value={formatKobo(t.fees)} />
         <Stat label="Unused credit now" value={formatKobo(t.credit)} foot="Credit use and carry-forward are not new money" />
       </div>
-      <p className="ajo-help" style={{ marginTop: 14 }}>Workspace coverage figure from the server: {ws.summary.coverage}.</p>
+      <p className="ajo-help ajo-report-footnote"><span className="ajo-report-check"><CheckCircle2 size={16} /></span>Figures come from recorded events and obligations for the groups you can see. Workspace coverage: {ws.summary.coverage}.</p>
     </>
   );
 }
