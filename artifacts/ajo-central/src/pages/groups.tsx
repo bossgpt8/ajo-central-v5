@@ -185,24 +185,24 @@ function ChangeAmountForm({ group, onClose }: { group: AjoGroup; onClose: () => 
 
 function policyRows(g: AjoGroup): [string, string][] {
   const p = g.policy;
-  const fee = p.feeKind === 'none' ? 'No organiser fee' : p.feeKind === 'fixed' ? `${formatKobo(p.feeValue)} fixed` : `${basisPointsToPercent(p.feeValue)}% of payout`;
+  const fee = p.feeKind === 'none' ? 'No group manager fee' : p.feeKind === 'fixed' ? `${formatKobo(p.feeValue)} fixed amount` : `${basisPointsToPercent(p.feeValue)}% of each payout`;
   const rows: [string, string][] = [
-    ['Equal payouts measured', p.equality === 'before_fees' ? 'Before fees (gross)' : 'After all fees (net)'],
-    ['Organiser fee', fee],
+    ['Everyone receives', p.equality === 'before_fees' ? 'The same amount before fees' : 'The same amount after fees'],
+    ['Group manager fee', fee],
   ];
   if (p.feeKind !== 'none') rows.push(
-    ['Fee collected', p.feeCollection === 'separate' ? 'Separately' : 'Taken from payout'],
-    ['Fee charged', p.feeRecurrence === 'cycle' ? 'Once per member per cycle' : 'Every contribution period'],
-    ['Fee across instalments', p.feeInstalments === 'first' ? 'From first instalment' : 'Proportional'],
-    ['Separate fee due', p.feeDueRule === 'custom' ? formatDate(p.feeDueDate) : p.feeDueRule],
-    ['Overdue fees', p.blockOverdueFees ? 'Block payout' : 'Allow payout, fee stays owed'],
+    ['How the fee is paid', p.feeCollection === 'separate' ? 'Paid separately' : 'Taken from the payout'],
+    ['How often the fee is charged', p.feeRecurrence === 'cycle' ? 'Once per cycle' : 'On each contribution date'],
+    ['Fee during part-payments', p.feeInstalments === 'first' ? 'Taken from the first payment' : 'Spread across payments'],
+    ['When a separate fee is due', p.feeDueRule === 'custom' ? formatDate(p.feeDueDate) : p.feeDueRule === 'joining' ? 'When joining' : p.feeDueRule === 'contribution' ? 'On each contribution date' : 'On the collection date'],
+    ['If a fee is late', p.blockOverdueFees ? 'Wait to collect until it is paid' : 'May collect; fee remains owed'],
   );
-  if (p.feeKind === 'percentage') rows.push(['Fee rounding', p.rounding === 'nearest_half_up' ? 'Nearest kobo, halves up' : p.rounding === 'floor' ? 'Always down' : 'Always up']);
+  if (p.feeKind === 'percentage') rows.push(['Rounding percentage fees', p.rounding === 'nearest_half_up' ? 'To the nearest kobo' : p.rounding === 'floor' ? 'Always down' : 'Always up']);
   rows.push(
-    ['Advance payments cover', p.allocation === 'oldest' ? 'Oldest unpaid dates first' : 'Dates chosen when recording'],
-    ['Payouts', p.instalments ? 'Instalments allowed' : 'Full payout only'],
-    ['Number locks', p.lockAt === 'first' ? 'After first payout payment' : 'After full payment'],
-    ['After a reversal', p.reversalUnlock === 'owner' ? 'Stays locked until owner approves' : 'Unlocks when no payout remains'],
+    ['When someone pays ahead', p.allocation === 'oldest' ? 'Covers the earliest unpaid dates first' : 'The person recording chooses the dates'],
+    ['Paying out', p.instalments ? 'Can be paid in parts' : 'Must be paid in full at once'],
+    ['When a collection turn locks', p.lockAt === 'first' ? 'After any payout payment' : 'After the full payout'],
+    ['If a payout record is cancelled', p.reversalUnlock === 'owner' ? 'Owner checks before the turn unlocks' : 'Turn unlocks if no payout remains'],
   );
   return rows;
 }
@@ -272,8 +272,12 @@ export function GroupDetailPage() {
 
       <div className="ajo-grid two ajo-section">
         <section className="ajo-card">
-          <SectionHead title="Money rules" detail={`Contribution ${formatKobo(group.amount)} per date · ${scheduleText(group)}`} />
-          <div className="ajo-list">{policyRows(group).map(([k, v]) => <div className="ajo-list-row" key={k} style={{ padding: '10px 0' }}><span className="ajo-row-detail" style={{ marginTop: 0 }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
+          <SectionHead title="How this group works" detail={`Each person contributes ${formatKobo(group.amount)} per payment. Payments are ${scheduleText(group).toLowerCase()}.`} />
+          <p className="ajo-help">Ajo Central keeps track of who has paid and whose turn is next. The extra settings below only affect fees, paying ahead, or payouts in parts.</p>
+          <details className="ajo-policy-details">
+            <summary>See the money settings</summary>
+            <div className="ajo-list">{policyRows(group).map(([k, v]) => <div className="ajo-list-row" key={k} style={{ padding: '10px 0' }}><span className="ajo-row-detail" style={{ marginTop: 0 }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
+          </details>
         </section>
         <section className="ajo-card">
           <SectionHead title="Members" detail={`${members.filter((m) => m.status !== 'exited').length} current`} actions={<Link href={`/members?group=${group.id}`} className="ajo-btn small secondary">Manage</Link>} />

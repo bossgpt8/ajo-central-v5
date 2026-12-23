@@ -25,18 +25,18 @@ const DEFAULT_POLICY: PolicyDraft = {
 };
 
 const POLICY_FIELDS: { key: keyof AjoPolicy; label: string; help: string; options: [string, string][]; feeOnly?: boolean; percentOnly?: boolean }[] = [
-  { key: 'equality', label: 'Equal payouts are measured', help: 'Everyone must receive equally. Choose whether to compare before or after organiser fees.', options: [['before_fees', 'Before organiser fees (gross)'], ['after_fees', 'After all organiser fees (net)']] },
-  { key: 'feeKind', label: 'Organiser fee', help: 'Fixed naira amount or a percentage of each member\u2019s scheduled payout.', options: [['none', 'No organiser fee'], ['fixed', 'Fixed amount'], ['percentage', 'Percentage of payout']] },
-  { key: 'feeCollection', label: 'How the fee is collected', help: 'Collected separately, or taken from the payout.', options: [['separate', 'Collected separately'], ['deduct', 'Taken from the payout']], feeOnly: true },
-  { key: 'feeRecurrence', label: 'How often the fee is charged', help: 'Counted by cycle or by contribution period, never by number of receipts.', options: [['cycle', 'Once per member per cycle'], ['period', 'Every contribution period']], feeOnly: true },
-  { key: 'rounding', label: 'Rounding for percentage fees', help: 'Example: a calculated fee of \u20a615.015 becomes \u20a615.02, \u20a615.01 or \u20a615.02.', options: [['nearest_half_up', 'Nearest kobo, halves up'], ['floor', 'Always down'], ['ceil', 'Always up']], percentOnly: true },
-  { key: 'feeInstalments', label: 'Fee across payout instalments', help: 'Taken from the first instalment, or spread in proportion.', options: [['first', 'From the first instalment'], ['proportional', 'Spread proportionally']], feeOnly: true },
-  { key: 'feeDueRule', label: 'When a separate fee is due', help: 'Due-date rule for separately collected fees.', options: [['joining', 'On joining'], ['contribution', 'With each contribution date'], ['collection', 'On the collection date'], ['custom', 'On a set date']], feeOnly: true },
-  { key: 'blockOverdueFees', label: 'Overdue organiser fees', help: 'Whether an overdue fee stops the member collecting.', options: [['true', 'Block payout until fees are cleared'], ['false', 'Allow payout; the fee stays owed']], feeOnly: true },
-  { key: 'allocation', label: 'Advance payments cover', help: 'Which unpaid dates an advance payment settles first.', options: [['oldest', 'Oldest unpaid dates first'], ['selected', 'Dates chosen by the person recording']] },
-  { key: 'instalments', label: 'Payouts', help: 'Pay the whole amount at once, or allow instalments.', options: [['false', 'Full payout only'], ['true', 'Instalments allowed']] },
-  { key: 'lockAt', label: 'Collection number locks', help: 'After this point the member\u2019s number cannot be moved.', options: [['first', 'After the first payout payment'], ['full', 'Only after full payment']] },
-  { key: 'reversalUnlock', label: 'After a payout is reversed', help: 'Whether the number unlocks by itself.', options: [['owner', 'Stay locked until the owner approves'], ['zero', 'Unlock when no recorded payout remains']] },
+  { key: 'equality', label: 'Should everyone receive the same amount before or after fees?', help: 'Choose whether fees can make the final amounts different.', options: [['before_fees', 'Same amount before fees'], ['after_fees', 'Same amount after fees']] },
+  { key: 'feeKind', label: 'Group manager fee', help: 'Choose no fee, a fixed amount, or a percentage.', options: [['none', 'No fee'], ['fixed', 'Fixed amount'], ['percentage', 'Percentage of payout']] },
+  { key: 'feeCollection', label: 'How is the fee paid?', help: 'Members can pay it separately, or it can come out of their payout.', options: [['separate', 'Paid separately'], ['deduct', 'Taken from payout']], feeOnly: true },
+  { key: 'feeRecurrence', label: 'How often is the fee charged?', help: 'Choose once for the whole cycle or with each contribution date.', options: [['cycle', 'Once per cycle'], ['period', 'With each contribution date']], feeOnly: true },
+  { key: 'rounding', label: 'How should percentage fees be rounded?', help: 'Choose how to handle fractions smaller than one kobo.', options: [['nearest_half_up', 'Round to the nearest kobo'], ['floor', 'Always round down'], ['ceil', 'Always round up']], percentOnly: true },
+  { key: 'feeInstalments', label: 'If a payout is paid in parts, when is the fee taken?', help: 'Take it from the first payment or spread it across payments.', options: [['first', 'From the first payment'], ['proportional', 'Spread across payments']], feeOnly: true },
+  { key: 'feeDueRule', label: 'When should a separately paid fee be due?', help: 'Choose the date members need to pay the fee.', options: [['joining', 'When joining'], ['contribution', 'On each contribution date'], ['collection', 'On the collection date'], ['custom', 'On a date I choose']], feeOnly: true },
+  { key: 'blockOverdueFees', label: 'If a fee is late, can the member still collect?', help: 'The fee remains owed even if the member is allowed to collect.', options: [['true', 'No, wait until the fee is paid'], ['false', 'Yes, the fee stays owed']], feeOnly: true },
+  { key: 'allocation', label: 'When someone pays ahead, which dates does it cover?', help: 'Choose whether the app picks the dates or you choose them.', options: [['oldest', 'Cover the earliest unpaid dates first'], ['selected', 'Let me choose the dates']] },
+  { key: 'instalments', label: 'Can a payout be paid in parts?', help: 'If not, the full amount must be paid at once.', options: [['false', 'No, pay the full amount at once'], ['true', 'Yes, parts are allowed']] },
+  { key: 'lockAt', label: 'When can a member’s collection turn no longer be moved?', help: 'A payout is money recorded as paid to that member.', options: [['first', 'After any payout payment'], ['full', 'After the full payout']] },
+  { key: 'reversalUnlock', label: 'If a payout is cancelled, what happens to the collection turn?', help: 'Cancelling a record does not confirm that money was returned.', options: [['owner', 'Keep it locked until the owner checks'], ['zero', 'Unlock if no payout payment remains']] },
 ];
 
 function toDraft(p?: AjoPolicy): PolicyDraft {
@@ -89,7 +89,7 @@ export function GroupForm({ group, onClose }: { group?: AjoGroup; onClose: () =>
     const required: (keyof AjoPolicy)[] = ['equality', 'feeKind', 'allocation', 'instalments', 'lockAt', 'reversalUnlock'];
     if (hasFee) required.push('feeCollection', 'feeRecurrence', 'feeInstalments', 'feeDueRule', 'blockOverdueFees');
     if (p.feeKind === 'percentage') required.push('rounding');
-    for (const k of required) if (!p[k]) return `Choose "${POLICY_FIELDS.find((f) => f.key === k)?.label ?? k}" under More options.`;
+    for (const k of required) if (!p[k]) return `Choose "${POLICY_FIELDS.find((f) => f.key === k)?.label ?? k}" under Money settings.`;
     let feeValue = '0';
     if (p.feeKind === 'fixed') { const v = nairaToKobo(p.feeValue); if (!v || v === '0') return 'Enter the fixed organiser fee in naira.'; feeValue = v; }
     if (p.feeKind === 'percentage') { const v = percentToBasisPoints(p.feeValue); if (!v || v === '0') return 'Enter the fee percentage, for example 2.5.'; feeValue = v; }
@@ -148,8 +148,9 @@ export function GroupForm({ group, onClose }: { group?: AjoGroup; onClose: () =>
         {kind === 'custom' && <Field id="g-dates" label="Payment dates, one per line" help="Enter dates as YYYY-MM-DD. Each date must be unique."><textarea id="g-dates" value={dates} disabled={scheduleLocked} onChange={(e) => setDates(e.target.value)} data-testid="input-schedule-dates" /></Field>}
       </section>
 
-      <details className="ajo-policy-details" open={editing}>
-        <summary>More options (optional)</summary>
+      <details className="ajo-policy-details">
+        <summary>Money settings</summary>
+        <p className="ajo-help">These choices only affect fees, paying ahead, or payouts. The app shows the full plan for review before a cycle starts.</p>
         <Field id="g-desc" label="Notes (optional)"><textarea id="g-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} data-testid="input-group-description" /></Field>
         <div className="ajo-form-row">
           {kind !== 'custom' && kind !== 'daily' && kind !== 'interval' && <Field id="g-interval" label={kind === 'weekly' ? 'Weeks between payments' : 'Months between payments'}><input id="g-interval" type="number" min={1} max={366} value={interval} disabled={scheduleLocked} onChange={(e) => setInterval(e.target.value)} data-testid="input-schedule-interval" /></Field>}
@@ -157,8 +158,8 @@ export function GroupForm({ group, onClose }: { group?: AjoGroup; onClose: () =>
         </div>
         {separate === 'separate' && <Field id="g-coll" label="Collection dates, one per line"><textarea id="g-coll" value={collectionDates} disabled={scheduleLocked} onChange={(e) => setCollectionDates(e.target.value)} data-testid="input-collection-dates" /></Field>}
         <div className="ajo-form-card" style={{ marginTop: 16 }}>
-          <b>Starting money rules</b>
-          <p className="ajo-help" style={{ margin: '6px 0 0' }}>No organiser fee; payouts are equal. You can review or change the rules below before starting the cycle.</p>
+          <b>Starting choices</b>
+          <p className="ajo-help" style={{ margin: '6px 0 0' }}>No group manager fee is set. Review the group plan before its first cycle starts.</p>
         </div>
         {policyLocked ? <div className="ajo-notice warn">Only the owner can change these rules.</div> : <p className="ajo-help">Changes during a cycle need owner review.</p>}
         <div className="ajo-form-row">
