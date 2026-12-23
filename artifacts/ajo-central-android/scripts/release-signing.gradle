@@ -1,0 +1,39 @@
+def releaseSigningValues = [
+    ANDROID_KEYSTORE_PATH: System.getenv("ANDROID_KEYSTORE_PATH"),
+    ANDROID_KEYSTORE_PASSWORD: System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+    ANDROID_KEY_ALIAS: System.getenv("ANDROID_KEY_ALIAS"),
+    ANDROID_KEY_PASSWORD: System.getenv("ANDROID_KEY_PASSWORD")
+]
+
+def missingReleaseSigningValues = releaseSigningValues
+    .findAll { name, value -> !value?.trim() }
+    .keySet()
+
+if (!missingReleaseSigningValues.isEmpty()) {
+    throw new GradleException(
+        "Missing required Android release signing variables: ${missingReleaseSigningValues.join(', ')}"
+    )
+}
+
+def releaseKeystoreFile = file(releaseSigningValues.ANDROID_KEYSTORE_PATH)
+if (!releaseKeystoreFile.isFile()) {
+    throw new GradleException("Android release keystore file was not found.")
+}
+
+android {
+    signingConfigs {
+        release {
+            storeFile releaseKeystoreFile
+            storeType "JKS"
+            storePassword releaseSigningValues.ANDROID_KEYSTORE_PASSWORD
+            keyAlias releaseSigningValues.ANDROID_KEY_ALIAS
+            keyPassword releaseSigningValues.ANDROID_KEY_PASSWORD
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+}

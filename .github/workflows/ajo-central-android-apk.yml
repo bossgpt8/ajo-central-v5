@@ -65,14 +65,49 @@ jobs:
           mkdir -p android/app/src/main/java/com/ajocentral/app
           cp native/MainActivity.java android/app/src/main/java/com/ajocentral/app/MainActivity.java
 
-      - name: Build APK
-        working-directory: artifacts/ajo-central-android/android
-        run: ./gradlew assembleDebug --no-daemon
-
-      - name: Verify APK architectures and report size
+      - name: Configure release signing
+        working-directory: artifacts/ajo-central-android
         run: |
           set -eu
-          apk=artifacts/ajo-central-android/android/app/build/outputs/apk/debug/app-debug.apk
+          cp scripts/release-signing.gradle android/app/release-signing.gradle
+          printf "\napply from: 'release-signing.gradle'\n" >> android/app/build.gradle
+
+      - name: Prepare Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -eu
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Missing GitHub Actions secret ANDROID_KEYSTORE_BASE64"
+            exit 1
+          fi
+          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/ajo-central-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          if [ ! -s "$ANDROID_KEYSTORE_PATH" ]; then
+            echo "::error::The decoded Android keystore is empty"
+            exit 1
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        working-directory: artifacts/ajo-central-android/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature and architectures
+        run: |
+          set -eu
+          apk=artifacts/ajo-central-android/android/app/build/outputs/apk/release/app-release.apk
+          apksigner="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          if [ ! -x "$apksigner" ]; then
+            echo "::error::Android apksigner was not found at $apksigner"
+            exit 1
+          fi
+          "$apksigner" verify --verbose "$apk"
           architectures=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" { print $2 }' | sort -u)
           if [ -z "$architectures" ]; then
             echo "No native CPU libraries are packaged; the WebView APK runs on supported ARM phones without ABI-specific binaries."
@@ -90,7 +125,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AJO-CENTRAL-Capacitor-Android-APK
-          path: artifacts/ajo-central-android/android/app/build/outputs/apk/debug/app-debug.apk
+          name: AJO-CENTRAL-Capacitor-Signed-Release-APK
+          path: artifacts/ajo-central-android/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
