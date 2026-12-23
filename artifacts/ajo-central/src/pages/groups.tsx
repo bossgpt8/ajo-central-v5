@@ -6,6 +6,7 @@ import { useLookups, useWs } from '@/lib/ws';
 import { can, isOwner } from '@/lib/access';
 import { basisPointsToPercent, big, formatDate, formatKobo, nairaToKobo } from '@/lib/money';
 import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status, entitlementStatus, requireReason, type Tone } from '@/components/ajo';
+import { GroupContributionCollection } from '@/components/contribution-collection';
 import { GroupForm } from '@/components/group-form';
 
 export function groupTone(status: string): { kind: Tone; label: string } {
@@ -256,8 +257,30 @@ export function GroupDetailPage() {
         </div>
       </section>
 
+      <section className="ajo-card ajo-section">
+        <SectionHead title="Members" detail={`${members.filter((m) => m.status !== 'exited').length} current`} actions={<Link href={`/members?group=${group.id}`} className="ajo-btn small secondary">Manage</Link>} />
+        {members.length === 0 ? <Empty title="No members yet" detail="Add members from the Members page." /> : (
+          <div className="ajo-list">{members.map((m) => (
+            <Link key={m.id} href={`/members/${m.id}`} className="ajo-list-row" data-testid={`row-member-${m.id}`}>
+              <div><div className="ajo-row-title">No. {m.slot} · {m.name}</div><div className="ajo-row-detail">{m.phone || 'No phone'}{m.credit !== '0' ? ` · credit ${formatKobo(m.credit)}` : ''}</div></div>
+              <Status kind={m.status === 'active' ? 'good' : m.status === 'suspended' ? 'warn' : 'neutral'}>{m.status === 'active' ? 'Active' : m.status === 'suspended' ? 'Suspended' : 'Exited'}</Status>
+            </Link>))}</div>
+        )}
+      </section>
+
+      {active && <GroupContributionCollection groupId={group.id} cycleId={active.id} members={members} />}
+
+      <section className="ajo-card ajo-section">
+        <SectionHead title="How this group works" detail={`Each person contributes ${formatKobo(group.amount)} per payment. Payments are ${scheduleText(group).toLowerCase()}.`} />
+        <p className="ajo-help">Ajo Central keeps track of who has paid and whose turn is next. The extra settings below only affect fees, paying ahead, or payouts in parts.</p>
+        <details className="ajo-policy-details">
+          <summary>See the money settings</summary>
+          <div className="ajo-list">{policyRows(group).map(([k, v]) => <div className="ajo-list-row" key={k} style={{ padding: '10px 0' }}><span className="ajo-row-detail" style={{ marginTop: 0 }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
+        </details>
+      </section>
+
       {owner && (
-        <section className="ajo-card">
+        <section className="ajo-card ajo-section">
           <SectionHead title="Owner decisions" detail="Each action shows what will change before it is saved." />
           <div className="ajo-actions">
             {(group.status === 'draft' || group.status === 'active') && !active && <button className="ajo-btn" onClick={() => setDlg('start')} data-testid="button-start-cycle"><RefreshCw size={16} />{cycles.length ? 'Start next cycle' : 'Start first cycle'}</button>}
@@ -269,27 +292,6 @@ export function GroupDetailPage() {
           {group.status === 'paused' && <p className="ajo-help" style={{ marginTop: 12 }}>Payouts and new cycles are blocked while paused.</p>}
         </section>
       )}
-
-      <div className="ajo-grid two ajo-section">
-        <section className="ajo-card">
-          <SectionHead title="How this group works" detail={`Each person contributes ${formatKobo(group.amount)} per payment. Payments are ${scheduleText(group).toLowerCase()}.`} />
-          <p className="ajo-help">Ajo Central keeps track of who has paid and whose turn is next. The extra settings below only affect fees, paying ahead, or payouts in parts.</p>
-          <details className="ajo-policy-details">
-            <summary>See the money settings</summary>
-            <div className="ajo-list">{policyRows(group).map(([k, v]) => <div className="ajo-list-row" key={k} style={{ padding: '10px 0' }}><span className="ajo-row-detail" style={{ marginTop: 0 }}>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
-          </details>
-        </section>
-        <section className="ajo-card">
-          <SectionHead title="Members" detail={`${members.filter((m) => m.status !== 'exited').length} current`} actions={<Link href={`/members?group=${group.id}`} className="ajo-btn small secondary">Manage</Link>} />
-          {members.length === 0 ? <Empty title="No members yet" detail="Add members from the Members page." /> : (
-            <div className="ajo-list">{members.map((m) => (
-              <Link key={m.id} href={`/members/${m.id}`} className="ajo-list-row" data-testid={`row-member-${m.id}`}>
-                <div><div className="ajo-row-title">No. {m.slot} · {m.name}</div><div className="ajo-row-detail">{m.phone || 'No phone'}{m.credit !== '0' ? ` · credit ${formatKobo(m.credit)}` : ''}</div></div>
-                <Status kind={m.status === 'active' ? 'good' : m.status === 'suspended' ? 'warn' : 'neutral'}>{m.status === 'active' ? 'Active' : m.status === 'suspended' ? 'Suspended' : 'Exited'}</Status>
-              </Link>))}</div>
-          )}
-        </section>
-      </div>
 
       <section className="ajo-card ajo-section">
         <SectionHead title={active ? `Cycle ${active.number} plan` : 'Cycles'} detail="Each contribution date funds exactly one collection." />

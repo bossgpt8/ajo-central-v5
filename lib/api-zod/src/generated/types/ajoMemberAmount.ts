@@ -9,4 +9,5 @@
 export interface AjoMemberAmount {
   memberId: string;
   amount: string;
+  selectedIds?: string[];
 }

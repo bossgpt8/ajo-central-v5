@@ -26,14 +26,33 @@ type AuthState = {
   user: User | null;
   loading: boolean;
   configured: boolean;
+  hasSignedInBefore: boolean;
   refreshUser: () => Promise<User | null>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
+const SIGNED_IN_BEFORE_KEY = 'ajo-central:has-signed-in-before';
+
+function readSignedInHistory(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(SIGNED_IN_BEFORE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function rememberSignIn(): void {
+  try {
+    window.localStorage.setItem(SIGNED_IN_BEFORE_KEY, 'true');
+  } catch {
+    // Firebase still owns the authentication session; this flag only selects first-run onboarding.
+  }
+}
 
 export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasSignedInBefore, setHasSignedInBefore] = useState(readSignedInHistory);
 
   useEffect(() => {
     if (!firebaseAuth) {
@@ -47,6 +66,10 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     });
     const unsubscribe = onAuthStateChanged(firebaseAuth, (next) => {
       setUser(next);
+      if (next) {
+        rememberSignIn();
+        setHasSignedInBefore(true);
+      }
       setLoading(false);
     }, () => {
       setUser(null);
@@ -71,7 +94,7 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, configured: firebaseConfigured, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, configured: firebaseConfigured, hasSignedInBefore, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

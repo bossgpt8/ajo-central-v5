@@ -28,6 +28,22 @@ const queryClient = new QueryClient({
 });
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function AuthLoadingScreen() {
+  return (
+    <main className="ajo-app ajo-auth-loading" role="status" aria-live="polite">
+      <div className="ajo-auth-loading-card">
+        <div className="ajo-auth-loading-brand">
+          <img src={`${basePath}/logo.svg`} alt="" width={48} height={48} />
+          <div><strong>AJO CENTRAL</strong><span>Save together · Grow together</span></div>
+        </div>
+        <span className="ajo-auth-loading-spinner" aria-hidden="true" />
+        <p>Opening your savings book…</p>
+      </div>
+    </main>
+  );
+}
+
 function FirebaseQueryClientCacheInvalidator() {
   const { user } = useFirebaseAuth();
   const qc = useQueryClient();
@@ -43,16 +59,16 @@ function FirebaseQueryClientCacheInvalidator() {
 }
 
 function HomeRedirect() {
-  const { user, loading } = useFirebaseAuth();
-  if (loading) return <Landing />;
-  if (!user) return <Landing />;
+  const { user, loading, hasSignedInBefore } = useFirebaseAuth();
+  if (loading) return <AuthLoadingScreen />;
+  if (!user) return hasSignedInBefore ? <Redirect to="/sign-in" /> : <Landing />;
   return user.emailVerified ? <Redirect to="/dashboard" /> : <VerificationNotice />;
 }
 
 function protect(Page: ComponentType, variant: 'v5' | 'legacy' = 'v5') {
   return function Protected() {
     const { user, loading } = useFirebaseAuth();
-    if (loading) return <div className="ajo-app" role="status" aria-live="polite">Checking your sign-in…</div>;
+    if (loading) return <AuthLoadingScreen />;
     if (!user) return <Redirect to="/sign-in" />;
     if (!user.emailVerified) return <VerificationNotice />;
     return <Shell variant={variant}><Page /></Shell>;
@@ -62,7 +78,7 @@ function protect(Page: ComponentType, variant: 'v5' | 'legacy' = 'v5') {
 function protectPreview(Page: ComponentType) {
   return function ProtectedPreview() {
     const { user, loading } = useFirebaseAuth();
-    if (loading) return <div className="ajo-app" role="status" aria-live="polite">Checking your sign-in…</div>;
+    if (loading) return <AuthLoadingScreen />;
     if (!user) return <Redirect to="/sign-in" />;
     if (!user.emailVerified) return <VerificationNotice />;
     return <Page />;

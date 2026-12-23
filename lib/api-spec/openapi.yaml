@@ -338,6 +338,7 @@ components:
       properties:
         memberId: { type: string }
         amount: { type: string }
+        selectedIds: { type: array, items: { type: string } }
     AjoCommandInput:
       type: object
       required: [action, idempotencyKey]

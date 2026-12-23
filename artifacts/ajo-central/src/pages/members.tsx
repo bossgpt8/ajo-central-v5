@@ -6,6 +6,7 @@ import { useLookups, useWs } from '@/lib/ws';
 import { can, isOwner } from '@/lib/access';
 import { big, formatDate, formatKobo, humanize, nairaToKobo } from '@/lib/money';
 import { useCommand } from '@/components/command';
+import { MarkPaidAction } from '@/components/contribution-collection';
 import { ActionForm, Empty, Field, Modal, PageHead, ReasonField, SectionHead, Status, entitlementStatus, obligationStatus, requireReason } from '@/components/ajo';
 
 export function memberTone(status: string) {
@@ -472,10 +473,23 @@ export function MemberDetailPage() {
       )}
 
       <section className="ajo-section">
-        <SectionHead title="Contributions" />
+        <SectionHead title="Contributions" detail="Mark paid records actual new money. Use Apply credit when covering a date with existing credit." />
         {obligations.length === 0 ? <div className="ajo-card"><Empty title="No contribution dates yet" detail="Dates appear when the member is part of a running cycle." /></div> : (
-          <div className="ajo-table-wrap"><table className="ajo-table"><thead><tr><th>Due date</th><th>Expected</th><th>Covered</th><th>Still needed</th><th>Status</th></tr></thead>
-            <tbody>{obligations.map((o) => { const s = obligationStatus(o, ws.today); return <tr key={o.id} data-testid={`row-obligation-${o.id}`}><td>{formatDate(o.dueDate)}</td><td className="money">{formatKobo(o.amount)}</td><td className="money">{formatKobo(o.covered)}</td><td className="money">{o.status === 'paid' || o.status === 'waived' ? formatKobo('0') : formatKobo(big(o.amount) - big(o.covered))}</td><td><Status kind={s.kind}>{s.label}</Status></td></tr>; })}</tbody></table></div>
+          <div className="ajo-table-wrap"><table className="ajo-table"><thead><tr><th>Due date</th><th>Expected</th><th>Covered</th><th>Still needed</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>{obligations.map((o) => {
+              const s = obligationStatus(o, ws.today);
+              const needed = o.status === 'paid' || o.status === 'waived' ? 0n : big(o.amount) - big(o.covered);
+              return (
+                <tr key={o.id} data-testid={`row-obligation-${o.id}`}>
+                  <td data-label="Due date">{formatDate(o.dueDate)}</td>
+                  <td data-label="Expected" className="money">{formatKobo(o.amount)}</td>
+                  <td data-label="Covered" className="money">{formatKobo(o.covered)}</td>
+                  <td data-label="Still needed" className="money">{formatKobo(needed > 0n ? needed : 0n)}</td>
+                  <td data-label="Status"><Status kind={s.kind}>{s.label}</Status></td>
+                  <td data-label="Action"><MarkPaidAction groupId={member.groupId} memberId={member.id} obligation={o} /></td>
+                </tr>
+              );
+            })}</tbody></table></div>
         )}
       </section>
 

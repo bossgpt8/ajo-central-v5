@@ -156,7 +156,8 @@ test("database-backed commands preserve money, permissions, previews, correction
     assert.equal(state.members.filter(m => m.groupId === group).length, memberCountBeforeInvalidBatch, "invalid batches must not leave partial members behind");
     const cycle = state.cycles.find(t => t.groupId === group)!;
     assert.equal(state.entitlements.find(t => t.memberId === m1)!.gross, "400000");
-    const receipt = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, amount: "450000", date: "2026-01-01" });
+    const firstContribution = state.obligations.filter(o => o.memberId === m1).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))[0]!;
+    const receipt = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, selectedIds: [firstContribution.id], amount: "450000", date: "2026-01-01" });
     state = await workspace(c, user);
     assert.equal(state.members.find(m => m.id === m1)!.credit, "50000");
     assert.equal(state.obligations.filter(o => o.memberId === m1 && o.status === "paid").length, 2);
@@ -214,6 +215,57 @@ test("database-backed commands preserve money, permissions, previews, correction
     const batchRecord = await one(c, "SELECT choice,total::text FROM ajo_receipt_batches WHERE id=$1", [batch.result.id]);
     assert.equal(batchRecord.choice, "combined");
     assert.equal(batchRecord.total, "500000");
+    const selectedGroup = (await apply({
+      action: "create_group",
+      group: {
+        name: "Selected-date bulk integrity test",
+        description: "Rolled back after test",
+        amount: "100000",
+        schedule: { kind: "daily", startDate: "2026-04-01", count: 2, interval: 1, dates: [] },
+        collectionDates: [],
+        policy: { ...policy, allocation: "selected" },
+      },
+    })).result.id;
+    const selectedMemberOne = (await apply({ action: "add_member", groupId: selectedGroup, member: { name: "Selected member one", phone: "", notes: "", slot: 1 } })).result.id;
+    const selectedMemberTwo = (await apply({ action: "add_member", groupId: selectedGroup, member: { name: "Selected member two", phone: "", notes: "", slot: 2 } })).result.id;
+    await apply({ action: "start_cycle", groupId: selectedGroup });
+    state = await workspace(c, user);
+    const selectedCycle = state.cycles.find(t => t.groupId === selectedGroup)!;
+    const selectedObligationOne = state.obligations.find(o => o.memberId === selectedMemberOne && o.dueDate === "2026-04-02")!;
+    const selectedObligationTwo = state.obligations.find(o => o.memberId === selectedMemberTwo && o.dueDate === "2026-04-02")!;
+    await apply({
+      action: "bulk_receipts",
+      groupId: selectedGroup,
+      cycleId: selectedCycle.id,
+      choice: "separate",
+      date: "2026-04-02",
+      memberAmounts: [
+        { memberId: selectedMemberOne, amount: selectedObligationOne.amount, selectedIds: [selectedObligationOne.id] },
+        { memberId: selectedMemberTwo, amount: selectedObligationTwo.amount, selectedIds: [selectedObligationTwo.id] },
+      ],
+      reason: "Each member paid the selected date",
+    });
+    state = await workspace(c, user);
+    assert.equal(state.obligations.find(o => o.id === selectedObligationOne.id)!.status, "paid");
+    assert.equal(state.obligations.find(o => o.id === selectedObligationTwo.id)!.status, "paid");
+    assert.equal(state.obligations.filter(o => o.cycleId === selectedCycle.id && o.dueDate === "2026-04-01" && o.status === "paid").length, 0, "a selected later date must not pay earlier dates");
+    const selectedEventsBeforeInvalidBatch = state.events.length;
+    const selectedBatchesBeforeInvalidBatch = Number((await one(c, "SELECT COUNT(*) AS total FROM ajo_receipt_batches WHERE group_id=$1", [selectedGroup])).total);
+    await rejected(() => command(c, user, {
+      action: "bulk_receipts",
+      groupId: selectedGroup,
+      cycleId: selectedCycle.id,
+      choice: "separate",
+      date: "2026-04-03",
+      memberAmounts: [
+        { memberId: selectedMemberOne, amount: selectedObligationOne.amount, selectedIds: [selectedObligationOne.id] },
+        { memberId: selectedMemberTwo, amount: selectedObligationTwo.amount, selectedIds: [selectedObligationOne.id] },
+      ],
+      idempotencyKey: randomUUID(),
+    }, true), /selected date is no longer eligible/i);
+    assert.equal((await workspace(c, user)).events.length, selectedEventsBeforeInvalidBatch, "a rejected batch must not leave partial receipts behind");
+    const selectedBatchesAfterInvalidBatch = Number((await one(c, "SELECT COUNT(*) AS total FROM ajo_receipt_batches WHERE group_id=$1", [selectedGroup])).total);
+    assert.equal(selectedBatchesAfterInvalidBatch, selectedBatchesBeforeInvalidBatch, "a rejected batch must not leave an empty receipt batch behind");
     const newEntitlement = state.entitlements.find(t => t.memberId === m1)!;
     const partialAgain = await apply({ action: "record_payout", groupId: group, memberId: m1, relatedId: newEntitlement.id, amount: "100000", date: "2026-01-02" });
     await apply({ action: "return_payout", groupId: group, memberId: m1, relatedId: partialAgain.result.id, amount: "30000", date: "2026-01-02", reason: "Recipient actually returned part of the cash" });

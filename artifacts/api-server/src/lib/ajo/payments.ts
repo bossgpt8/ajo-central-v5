@@ -42,7 +42,7 @@ export async function paymentCommand(c: Client, user: User, group: Row, cmd: Com
     await c.query("INSERT INTO ajo_receipt_batches (id,group_id,actor_id,choice,total,date,reason) VALUES ($1,$2,$3,$4,$5,$6,$7)", [batchId, group.id, user.id, cmd.choice, total.toString(), date(cmd.date), cmd.reason ?? ""]);
     for (const entry of cmd.memberAmounts) {
       const m = await memberRecord(c, group.id, entry.memberId);
-      const result = await receipt(c, user, group, m, { ...cmd, action: "record_receipt", memberId: m.id, amount: entry.amount, reason: cmd.reason }, batchId);
+        const result = await receipt(c, user, group, m, { ...cmd, action: "record_receipt", memberId: m.id, amount: entry.amount, selectedIds: entry.selectedIds ?? cmd.selectedIds, reason: cmd.reason }, batchId);
       effects.push(...result.effects);
     }
     return { id: batchId, effects };

@@ -283,7 +283,8 @@ export const PreviewAjoCommandBody = zod.object({
   "selectedIds": zod.array(zod.string()).optional(),
   "memberAmounts": zod.array(zod.object({
   "memberId": zod.string(),
-  "amount": zod.string()
+  "amount": zod.string(),
+  "selectedIds": zod.array(zod.string()).optional()
 })).optional(),
   "members": zod.array(zod.object({
   "name": zod.string().min(1).max(previewAjoCommandBodyMembersItemNameMax),
@@ -417,7 +418,8 @@ export const ExecuteAjoCommandBody = zod.object({
   "selectedIds": zod.array(zod.string()).optional(),
   "memberAmounts": zod.array(zod.object({
   "memberId": zod.string(),
-  "amount": zod.string()
+  "amount": zod.string(),
+  "selectedIds": zod.array(zod.string()).optional()
 })).optional(),
   "members": zod.array(zod.object({
   "name": zod.string().min(1).max(executeAjoCommandBodyMembersItemNameMax),

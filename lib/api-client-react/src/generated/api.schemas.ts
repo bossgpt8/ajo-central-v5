@@ -451,6 +451,7 @@ export interface AjoWorkspace {
 export interface AjoMemberAmount {
   memberId: string;
   amount: string;
+  selectedIds?: string[];
 }
 
 export type AjoCommandInputAction = typeof AjoCommandInputAction[keyof typeof AjoCommandInputAction];

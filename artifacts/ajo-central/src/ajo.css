@@ -139,6 +139,10 @@
 .ajo-person-select.selected { background:#eaf2ff; }
 .ajo-permission input { width:20px;height:20px;accent-color:var(--green); }
 .ajo-form-card { margin:12px 0;padding:14px;background:#f5f8ff;border:1px solid var(--line);border-radius:11px; }
+.ajo-contribution-member { display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0; }
+.ajo-contribution-member > div { min-width:0; }
+.ajo-contribution-bulk-header { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px; }
+.ajo-contribution-bulk-header .ajo-row-detail { margin:4px 0 0; }
 .ajo-skeleton { height:15px;width:72%;background:#e3ebf8;border-radius:5px; }
 .ajo-skeleton.short { width:42%;height:11px;margin-top:9px;background:#edf2fb; }
 .ajo-skeleton.pill { width:76px;height:30px;border-radius:99px; }
@@ -160,6 +164,29 @@
 .ajo-mobile-nav button:hover { color:var(--green); }
 .ajo-app { font-size:17px; }
 .ajo-subtitle,.ajo-app p { line-height:1.58; }
+.ajo-auth-loading {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 18%, #e5efff 0%, rgba(229,239,255,0) 54%),
+    linear-gradient(180deg, #f8fbff, #ffffff 68%);
+}
+.ajo-auth-loading-card { display: grid; justify-items: center; gap: 20px; text-align: center; }
+.ajo-auth-loading-brand { display: flex; align-items: center; gap: 12px; color: #092d82; text-align: left; }
+.ajo-auth-loading-brand img { display: block; border-radius: 14px; box-shadow: 0 8px 22px #123e9a24; }
+.ajo-auth-loading-brand strong { display: block; font-size: 19px; letter-spacing: .035em; }
+.ajo-auth-loading-brand span { display: block; margin-top: 3px; color: #536b92; font-size: 13px; }
+.ajo-auth-loading-spinner {
+  width: 38px; height: 38px; border: 4px solid #d8e6ff; border-top-color: #1455df;
+  border-radius: 50%; animation: ajo-auth-spin .85s linear infinite;
+}
+.ajo-auth-loading-card p { margin: 0; color: #173b80; font-weight: 700; }
+@keyframes ajo-auth-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ajo-auth-loading-spinner { animation-duration: 2.5s; }
+}
 .ajo-stat-label { font-size:15px; }
 .ajo-stat-value { font-size:27px; }
 .ajo-stat-foot,.ajo-row-detail,.ajo-help { font-size:14px; }
@@ -827,6 +854,9 @@
   .ajo-app-v5 .ajo-table td:last-child { grid-column: 1 / -1; }
   .ajo-app-v5 .ajo-table td .ajo-actions { align-items: stretch; }
   .ajo-app-v5 .ajo-table td .ajo-btn { min-height: 40px; }
+  .ajo-app-v5 .ajo-contribution-member { align-items: stretch; flex-direction: column; }
+  .ajo-app-v5 .ajo-contribution-member .ajo-btn { width: 100%; }
+  .ajo-app-v5 .ajo-contribution-bulk-header { align-items: stretch; flex-direction: column; }
 }
 
 /* Final mobile overrides keep the brand bar edge-to-edge and respect phone safe areas. */
