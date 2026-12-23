@@ -34,6 +34,8 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { href: '/reports', label: 'Reports', icon: FileText, show: (u) => can(u, 'view_reports') || can(u, 'export') },
     { href: '/activity', label: 'Change history', icon: Activity, show: (u) => can(u, 'view_activity') },
     { href: '/administrators', label: 'People and approvals', icon: ShieldCheck, show: (u) => u.role === 'owner' || can(u, 'manage_staff') },
+    { href: '/member-review', label: 'Member requests', icon: Users, show: (u) => u.role === 'owner' },
+    { href: '/member/sign-in', label: 'Member portal', icon: Users },
     { href: '/settings', label: 'Settings', icon: Settings },
     { href: '/design-comparison', label: 'Design comparison', icon: LayoutGrid, show: (u) => import.meta.env.DEV && u.role === 'owner' },
   ] },

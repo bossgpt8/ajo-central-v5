@@ -5,8 +5,8 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import Landing from '@/pages/landing';
 import { Shell } from '@/components/shell';
+import { CommandProvider } from '@/components/command';
 import Dashboard from '@/pages/dashboard';
 import LegacyDashboard from '@/pages/dashboard-legacy';
 import { GroupsPage, GroupDetailPage } from '@/pages/groups';
@@ -22,6 +22,8 @@ import DesignComparisonPage from '@/pages/design-comparison';
 import DesignV5PreviewPage from '@/pages/design-v5-preview';
 import { FirebaseAuthProvider, useFirebaseAuth } from '@/lib/firebase-auth';
 import { ForgotPasswordPage, SignInPage, SignUpPage, VerificationNotice } from '@/components/auth-pages';
+import { MemberAccessPage, MemberGroupPage, MemberGroupsPage } from '@/pages/member-portal';
+import { MemberReviewPage } from '@/pages/member-review';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, refetchOnMount: 'always' } },
@@ -59,9 +61,9 @@ function FirebaseQueryClientCacheInvalidator() {
 }
 
 function HomeRedirect() {
-  const { user, loading, hasSignedInBefore } = useFirebaseAuth();
+  const { user, loading } = useFirebaseAuth();
   if (loading) return <AuthLoadingScreen />;
-  if (!user) return hasSignedInBefore ? <Redirect to="/sign-in" /> : <Landing />;
+  if (!user) return <MemberAccessPage />;
   return user.emailVerified ? <Redirect to="/dashboard" /> : <VerificationNotice />;
 }
 
@@ -85,6 +87,16 @@ function protectPreview(Page: ComponentType) {
   };
 }
 
+function protectStandalone(Page: ComponentType) {
+  return function ProtectedStandalone() {
+    const { user, loading } = useFirebaseAuth();
+    if (loading) return <AuthLoadingScreen />;
+    if (!user) return <Redirect to="/sign-in" />;
+    if (!user.emailVerified) return <VerificationNotice />;
+    return <CommandProvider><Page /></CommandProvider>;
+  };
+}
+
 const P = {
   dashboard: protect(Dashboard),
   originalDashboard: protect(LegacyDashboard, 'legacy'),
@@ -102,6 +114,7 @@ const P = {
   reports: protect(ReportsPage),
   activity: protect(ActivityPage),
   admins: protect(AdministratorsPage),
+  memberReview: protectStandalone(MemberReviewPage),
   settings: protect(SettingsPage),
   designComparison: protect(DesignComparisonPage),
 };
@@ -119,6 +132,10 @@ function AppRoutes() {
         <RoutedErrorBoundary>
           <Switch>
             <Route path="/" component={HomeRedirect} />
+            <Route path="/member/sign-in" component={MemberAccessPage} />
+            <Route path="/member/groups" component={MemberGroupsPage} />
+            <Route path="/member/groups/:id" component={MemberGroupPage} />
+            <Route path="/member-review" component={P.memberReview} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/forgot-password" component={ForgotPasswordPage} />

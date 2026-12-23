@@ -19,13 +19,14 @@ import {
   ResetMemberPinResponse,
 } from "@workspace/api-zod";
 import { pool } from "@workspace/db";
-import { countAuthAttempt, accountMemberships, createMemberSession, hashMemberPin, memberAccountDto, memberDigest, memberSessionLocals, normalizeMemberPhone, requireMemberCsrf, requireMemberSession, setMemberSessionCookies, clearMemberSessionCookies, verifyMemberPin } from "../lib/ajo/member-auth";
-import { ensure, one, rows } from "../lib/ajo/types";
+import { countAuthAttempt, accountMemberships, createMemberSession, hashMemberPin, memberAccountDto, memberDigestMatches, memberSessionLocals, normalizeMemberPhone, requireMemberCsrf, requireMemberSession, resolveOptionalMemberSession, setMemberSessionCookies, clearMemberSessionCookies, verifyMemberPin } from "../lib/ajo/member-auth";
+import { ensure, one, rows, type Row } from "../lib/ajo/types";
 import { transaction } from "../lib/ajo/engine";
 
 const router: IRouter = Router();
 
 router.use("/member", (req, _res, next) => {
+  _res.setHeader("Cache-Control", "no-store");
   try {
     if (req.method !== "GET") {
       ensure(req.get("sec-fetch-site") !== "cross-site", "Cross-site member requests are not allowed.", 403);
@@ -129,8 +130,7 @@ router.post("/member/auth/pin-reset", async (req, res): Promise<void> => {
   const outcome = await transaction(async (c) => {
     const account = (await rows(c, "SELECT * FROM ajo_member_accounts WHERE phone=$1 FOR UPDATE", [phone]))[0];
     if (!account?.reset_token_hash || !account.reset_expires_at || new Date(account.reset_expires_at) <= new Date()) return false;
-    const submitted = memberDigest(`pin-reset:${input.resetCode}`);
-    if (submitted !== account.reset_token_hash) return false;
+    if (!memberDigestMatches(`pin-reset:${input.resetCode}`, account.reset_token_hash)) return false;
     await c.query(
       `UPDATE ajo_member_accounts
        SET pin_hash=$2,failed_pin_attempts=0,locked_until=NULL,reset_token_hash=NULL,reset_expires_at=NULL
@@ -144,13 +144,13 @@ router.post("/member/auth/pin-reset", async (req, res): Promise<void> => {
   res.json(ResetMemberPinResponse.parse({ message: "PIN changed. Sign in with your phone number and new four-digit PIN." }));
 });
 
-router.use("/member", requireMemberSession);
-
-router.get("/member/auth/session", async (_req, res): Promise<void> => {
-  const { account } = memberSessionLocals(res);
-  const memberships = await transaction((c) => accountMemberships(c, account.id));
-  res.json(GetMemberSessionResponse.parse({ account: memberAccountDto(account), memberships }));
+router.get("/member/auth/session", resolveOptionalMemberSession, async (_req, res): Promise<void> => {
+  const account = res.locals.memberAccount as Row | null;
+  const memberships = account ? await transaction((c) => accountMemberships(c, account.id)) : [];
+  res.json(GetMemberSessionResponse.parse({ account: account ? memberAccountDto(account) : null, memberships }));
 });
+
+router.use("/member", requireMemberSession);
 
 router.post("/member/auth/logout", requireMemberCsrf, async (_req, res): Promise<void> => {
   const { session } = memberSessionLocals(res);
@@ -222,7 +222,7 @@ router.get("/member/groups/:groupId", async (req, res): Promise<void> => {
       JOIN ajo_members m ON m.id=o.member_id AND m.group_id=o.group_id
       LEFT JOIN ajo_allocations a ON a.obligation_id=o.id
       WHERE o.group_id=$1 AND NOT o.waived
-      GROUP BY o.id,m.name
+       GROUP BY o.id,m.name,m.slot
       ORDER BY o.due_date DESC,m.slot,m.name`, [req.params.groupId]);
     const receipts = await rows(c, `SELECT e.id,e.member_id AS "memberId",m.name AS "memberName",e.date,e.amount::text AS amount,e.kind
       FROM ajo_events e
@@ -255,6 +255,8 @@ router.post("/member/correction-requests", requireMemberCsrf, async (req, res): 
   const result = await transaction(async (c) => {
     const access = (await rows(c, "SELECT member_id FROM ajo_member_access WHERE account_id=$1 AND group_id=$2", [account.id, input.groupId]))[0];
     ensure(access, "Group not found or not approved for this account.", 404);
+    const details = input.details.trim();
+    ensure(details.length >= 5, "Please add a little more detail so the owner can review it.");
     let recordMemberId = "";
     if (input.recordType === "contribution") {
       const record = (await rows(c, "SELECT member_id AS id FROM ajo_obligations WHERE id=$1 AND group_id=$2 AND NOT waived", [input.recordId, input.groupId]))[0];
@@ -275,7 +277,7 @@ router.post("/member/correction-requests", requireMemberCsrf, async (req, res): 
       `INSERT INTO ajo_member_correction_requests
        (id,account_id,group_id,member_id,record_member_id,record_type,record_id,details,status)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending')`,
-      [id, account.id, input.groupId, access.member_id, recordMemberId, input.recordType, input.recordId, input.details.trim()],
+      [id, account.id, input.groupId, access.member_id, recordMemberId, input.recordType, input.recordId, details],
     );
     return id;
   });

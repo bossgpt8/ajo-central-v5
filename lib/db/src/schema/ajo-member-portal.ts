@@ -50,6 +50,7 @@ export const ajoMemberSessions = pgTable(
   (t) => [
     uniqueIndex("ajo_member_sessions_token_unique").on(t.tokenHash),
     index("ajo_member_sessions_account_idx").on(t.accountId),
+    index("ajo_member_sessions_expiry_idx").on(t.expiresAt),
   ],
 );
 
@@ -133,6 +134,9 @@ export const ajoMemberCorrectionRequests = pgTable(
     index("ajo_member_correction_requests_status_idx").on(t.status, t.createdAt),
     index("ajo_member_correction_requests_group_idx").on(t.groupId),
     index("ajo_member_correction_requests_account_idx").on(t.accountId),
+    uniqueIndex("ajo_member_correction_requests_pending_unique")
+      .on(t.accountId, t.groupId, t.recordType, t.recordId)
+      .where(sql`${t.status} = 'pending'`),
   ],
 );
 
@@ -142,4 +146,4 @@ export const ajoMemberAuthLimits = pgTable("ajo_member_auth_limits", {
   windowStartedAt: timestamp("window_started_at", { withTimezone: true }).defaultNow().notNull(),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (t) => [index("ajo_member_auth_limits_updated_idx").on(t.updatedAt)]);

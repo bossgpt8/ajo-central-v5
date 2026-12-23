@@ -134,6 +134,11 @@
 .mp-staff-link { border-top: 1px solid #e3ebf1; padding-top: 17px; margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #788b9d; }
 .mp-staff-link a { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; color: #2d6696; font-weight: 650; }
 .mp-staff-link a:hover { color: #174c7b; }
+.mp-session-loading { grid-column: 1 / -1; justify-self: center; width: min(100%, 500px); text-align: center; display: grid; justify-items: center; gap: 10px; }
+.mp-session-loading h2 { margin: 4px 0 0; }
+.mp-session-loading p { margin: 0; color: #6a7e91; font-size: 13px; }
+.mp-session-spinner { width: 32px; height: 32px; border: 3px solid #d7e6f2; border-top-color: #28699f; border-radius: 50%; animation: mp-session-spin .85s linear infinite; }
+@keyframes mp-session-spin { to { transform: rotate(360deg); } }
 .mp-group-hero { position: relative; overflow: hidden; background: #173f68; color: #f5f9fc; border-radius: 13px; padding: 28px 31px 24px; margin: 16px 0 33px; }
 .mp-group-hero::after { content: ''; position: absolute; right: -42px; top: -92px; width: 230px; height: 230px; border: 1px solid rgba(204,229,248,.17); border-radius: 50%; box-shadow: 0 0 0 29px rgba(204,229,248,.035), 0 0 0 59px rgba(204,229,248,.025); pointer-events: none; }
 .mp-group-hero .mp-overline { color: #a9c5df; }

@@ -19,6 +19,11 @@ function messageOf(error: unknown, fallback = 'We could not complete that reques
   return e?.data?.message || e?.data?.error || e?.message || fallback;
 }
 
+function statusOf(error: unknown) {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : 0;
+}
+
 function currency(value: string) {
   const amount = Number(value);
   return Number.isFinite(amount)
@@ -67,11 +72,12 @@ export function MemberAccessPage() {
   const [pin, setPin] = useState('');
   const [pinConfirmation, setPinConfirmation] = useState('');
   const [resetCode, setResetCode] = useState('');
-  const [mode, setMode] = useState<'lookup' | 'login' | 'register' | 'reset'>('lookup');
+  const [mode, setMode] = useState<'lookup' | 'login' | 'register' | 'register-pin' | 'reset'>('lookup');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const busy = lookup.isPending || register.isPending || login.isPending || reset.isPending;
 
+  if (session.isLoading) return <MemberFrame compact><main className="mp-access-layout"><section className="mp-auth-card mp-session-loading" role="status" aria-live="polite"><span className="mp-session-spinner" /><h2>Restoring your member session</h2><p>Your approved group access will appear shortly.</p></section></main></MemberFrame>;
   if (session.data?.account) return <Redirect to="/member/groups" />;
   const cleanPhone = phone.trim();
   const lookupPhone = async (event: FormEvent) => {
@@ -88,9 +94,14 @@ export function MemberAccessPage() {
     try { await login.mutateAsync({ data: { phone: cleanPhone, pin } }); await session.refetch(); setLocation('/member/groups'); }
     catch (e) { setError(messageOf(e)); }
   };
-  const submitRegister = async (event: FormEvent) => {
+  const continueRegistration = (event: FormEvent) => {
     event.preventDefault(); setError(''); setSuccess('');
     if (!name.trim()) { setError('Enter your name as it appears in your group.'); return; }
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid email address or leave it blank.'); return; }
+    setMode('register-pin');
+  };
+  const submitRegister = async (event: FormEvent) => {
+    event.preventDefault(); setError(''); setSuccess('');
     if (!/^\d{4}$/.test(pin)) { setError('Choose a four-number PIN.'); return; }
     if (pin !== pinConfirmation) { setError('The two PINs do not match.'); return; }
     try {
@@ -121,10 +132,11 @@ export function MemberAccessPage() {
         </section>
         <section className="mp-auth-card" aria-labelledby="member-access-title">
           <div className="mp-auth-card-top"><span className="mp-card-icon"><WalletCards size={21} /></span><span className="mp-small-label">YOUR MEMBER BOOK</span></div>
-          <h2 id="member-access-title">{mode === 'lookup' ? 'Start with your phone' : mode === 'register' ? 'Create your account' : mode === 'reset' ? 'Reset your PIN' : 'Welcome back'}</h2>
-          <p className="mp-card-lede">{mode === 'lookup' ? 'We’ll check whether you already have a member account.' : mode === 'register' ? 'Use the phone number registered with your group.' : mode === 'reset' ? 'Enter the one-time code given to you by the group owner.' : 'Sign in with your phone number and four-digit PIN.'}</p>
+          <h2 id="member-access-title">{mode === 'lookup' ? 'Start with your phone' : mode === 'register' ? 'Tell us your name' : mode === 'register-pin' ? 'Create your PIN' : mode === 'reset' ? 'Reset your PIN' : 'Welcome back'}</h2>
+          <p className="mp-card-lede">{mode === 'lookup' ? 'We’ll check whether you already have a member account.' : mode === 'register' ? 'Add the name the group owner will recognise. Email is optional.' : mode === 'register-pin' ? 'Choose a four-digit number you can remember. You will use it with your phone number to sign in.' : mode === 'reset' ? 'Enter the one-time code given to you by the group owner.' : 'Sign in with your phone number and four-digit PIN.'}</p>
           {mode === 'lookup' ? (
             <form className="mp-form" onSubmit={lookupPhone}>
+              {session.isError && statusOf(session.error) !== 401 && <Notice kind="error" testId="text-member-session-error">We could not check your saved member session. Refresh this page and try again.</Notice>}
               <label className="mp-field"><span>Phone number</span><input data-testid="input-member-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+234 801 234 5678" value={phone} onChange={e => setPhone(e.target.value)} required /></label>
               {error && <Notice kind="error" testId="text-member-auth-error">{error}</Notice>}
               <button className="mp-button mp-button-primary" type="submit" disabled={busy} data-testid="button-check-member-phone">{busy ? 'Checking…' : 'Continue'}<ArrowRight size={17} /></button>
@@ -138,19 +150,23 @@ export function MemberAccessPage() {
               <button className="mp-button mp-button-primary" type="submit" disabled={busy} data-testid="button-member-sign-in">{busy ? 'Signing in…' : 'Sign in securely'}<ArrowRight size={17} /></button>
               <button className="mp-text-button" type="button" onClick={() => { setMode('reset'); setError(''); setSuccess(''); }} data-testid="button-show-pin-reset">I have a reset code</button>
             </form>
+          ) : mode === 'register' ? (
+            <form className="mp-form" onSubmit={continueRegistration}>
+              <label className="mp-field"><span>Phone number</span><input data-testid="input-member-phone-account" type="tel" autoComplete="tel" value={phone} readOnly /></label>
+              <label className="mp-field"><span>Full name</span><input data-testid="input-member-name" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required /></label>
+              <label className="mp-field"><span>Email <small>Optional</small></span><input data-testid="input-member-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+              {error && <Notice kind="error" testId="text-member-auth-error">{error}</Notice>}
+              <button className="mp-button mp-button-primary" type="submit" data-testid="button-member-registration-continue">Continue<ArrowRight size={17} /></button>
+            </form>
           ) : (
-            <form className="mp-form" onSubmit={mode === 'register' ? submitRegister : submitReset}>
-              <label className="mp-field"><span>Phone number</span><input data-testid="input-member-phone-account" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required /></label>
-              {mode === 'register' && <>
-                <label className="mp-field"><span>Full name</span><input data-testid="input-member-name" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required /></label>
-                <label className="mp-field"><span>Email <small>Optional</small></span><input data-testid="input-member-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-              </>}
+            <form className="mp-form" onSubmit={mode === 'register-pin' ? submitRegister : submitReset}>
+              <label className="mp-field"><span>Phone number</span><input data-testid="input-member-phone-account" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} readOnly={mode === 'register-pin'} required /></label>
               {mode === 'reset' && <label className="mp-field"><span>One-time reset code</span><input data-testid="input-member-reset-code" autoComplete="one-time-code" value={resetCode} onChange={e => setResetCode(e.target.value)} required /></label>}
-              <label className="mp-field"><span>{mode === 'register' ? 'Create a four-digit PIN' : 'New four-digit PIN'}</span><input data-testid="input-member-new-pin" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} required /></label>
+              <label className="mp-field"><span>{mode === 'register-pin' ? 'Create a four-digit PIN' : 'New four-digit PIN'}</span><input data-testid="input-member-new-pin" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} required /></label>
               <label className="mp-field"><span>Confirm PIN</span><input data-testid="input-member-pin-confirmation" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pinConfirmation} onChange={e => setPinConfirmation(e.target.value.replace(/\D/g, '').slice(0, 4))} required /></label>
               {success && <Notice kind="success" testId="text-member-auth-success">{success}</Notice>}
               {error && <Notice kind="error" testId="text-member-auth-error">{error}</Notice>}
-              <button className="mp-button mp-button-primary" type="submit" disabled={busy} data-testid={mode === 'register' ? 'button-member-register' : 'button-member-reset-pin'}>{busy ? 'Please wait…' : mode === 'register' ? 'Create member account' : 'Set new PIN'}<ArrowRight size={17} /></button>
+              <button className="mp-button mp-button-primary" type="submit" disabled={busy} data-testid={mode === 'register-pin' ? 'button-member-register' : 'button-member-reset-pin'}>{busy ? 'Please wait…' : mode === 'register-pin' ? 'Create member account' : 'Set new PIN'}<ArrowRight size={17} /></button>
             </form>
           )}
           {mode !== 'lookup' && <button type="button" className="mp-back-link" onClick={() => { setMode('lookup'); setError(''); setSuccess(''); }} data-testid="button-member-back"><ArrowLeft size={15} /> Use a different phone number</button>}
@@ -168,8 +184,8 @@ function RequestStatus({ status }: { status: MemberCatalogGroup['requestStatus']
 
 export function MemberGroupsPage() {
   const [, setLocation] = useLocation();
-  const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false } });
-  const catalog = useGetMemberCatalog({ query: { queryKey: getGetMemberCatalogQueryKey(), refetchInterval: 30000 } });
+  const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false, refetchInterval: 5000 } });
+  const catalog = useGetMemberCatalog({ query: { queryKey: getGetMemberCatalogQueryKey(), refetchInterval: 5000 } });
   const join = useCreateMemberJoinRequest();
   const logout = useLogoutMemberAccount();
   const [error, setError] = useState('');
@@ -245,8 +261,9 @@ function ReceiptLine({ item, onReview, requested, isOwn }: { item: MemberReceipt
 export function MemberGroupPage() {
   const params = useParams<{ id?: string }>();
   const groupId = params.id ?? '';
-  const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false } });
-  const records = useGetMemberGroupRecords(groupId, { query: { enabled: !!groupId && !!session.data?.account, queryKey: getGetMemberGroupRecordsQueryKey(groupId) } });
+  const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false, refetchInterval: 5000 } });
+  const currentMembership = session.data?.memberships.find(item => item.groupId === groupId);
+  const records = useGetMemberGroupRecords(groupId, { query: { enabled: !!groupId && !!currentMembership, queryKey: getGetMemberGroupRecordsQueryKey(groupId) } });
   const createCorrection = useCreateMemberCorrectionRequest();
   const [reviewTarget, setReviewTarget] = useState<{ type: 'contribution' | 'receipt'; id: string } | null>(null);
   const [details, setDetails] = useState('');
@@ -255,7 +272,6 @@ export function MemberGroupPage() {
   const logout = useLogoutMemberAccount();
   const [, setLocation] = useLocation();
 
-  const currentMembership = session.data?.memberships.find(item => item.groupId === groupId);
   const isOwn = (memberId: string) => memberId === currentMembership?.memberId;
   const groupContributions = useMemo(() => records.data?.contributions ?? [], [records.data?.contributions]);
   const groupReceipts = useMemo(() => records.data?.receipts ?? [], [records.data?.receipts]);

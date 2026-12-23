@@ -314,7 +314,7 @@ components:
       type: object
       required: [account, memberships]
       properties:
-        account: { $ref: "#/components/schemas/MemberAccount" }
+        account: { allOf: [{ $ref: "#/components/schemas/MemberAccount" }], nullable: true }
         memberships: { type: array, items: { $ref: "#/components/schemas/MemberMembership" } }
     MemberJoinRequestInput:
       type: object

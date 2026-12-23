@@ -37,7 +37,8 @@ function JoinRequestCard({ item }: { item: AjoMemberReviewApplication }) {
   const creatingNew = matchedMemberId === 'new';
   const run = async (action: 'approve_member_join_request' | 'reject_member_join_request') => {
     setError(''); setBusyAction(action); setDone('');
-    if (action === 'approve_member_join_request' && ((!selected && !creatingNew) || (creatingNew && (!/^\d+$/.test(newSlot) || Number(newSlot) < 1 || Number(newSlot) > 366))) {
+    const validNewSlot = /^\d+$/.test(newSlot) && Number(newSlot) >= 1 && Number(newSlot) <= 366;
+    if (action === 'approve_member_join_request' && ((!selected && !creatingNew) || (creatingNew && !validNewSlot))) {
       setError('Choose a matching member or assign a collection number from 1 to 366.'); setBusyAction(''); return;
     }
     if (reason.trim().length < 3) {

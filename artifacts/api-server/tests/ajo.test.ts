@@ -121,6 +121,31 @@ test("database-backed commands preserve money, permissions, previews, correction
     const m1 = (await apply({ action: "add_member", groupId: group, member: { name: "Member one", phone: "", notes: "", slot: 1 } })).result.id;
     const m2 = (await apply({ action: "add_member", groupId: group, member: { name: "Member two", phone: "", notes: "", slot: 2 } })).result.id;
     await apply({ action: "start_cycle", groupId: group });
+    const portalAccount = randomUUID();
+    const portalPhone = `+234${String(Math.floor(Math.random() * 10_000_000_000)).padStart(10, "0")}`;
+    await c.query(
+      "INSERT INTO ajo_member_accounts (id,phone,name,email,pin_hash) VALUES ($1,$2,$3,'','test-hash')",
+      [portalAccount, portalPhone, "Portal applicant"],
+    );
+    const memberApplicationId = randomUUID();
+    await c.query(
+      "INSERT INTO ajo_member_join_requests (id,account_id,group_id,status) VALUES ($1,$2,$3,'pending')",
+      [memberApplicationId, portalAccount, group],
+    );
+    const approvedMember = await apply({
+      action: "approve_member_join_request",
+      groupId: group,
+      memberApplicationId,
+      slot: 3,
+      reason: "Owner reviewed and approved this applicant",
+    });
+    const approvedMemberId = approvedMember.result.id;
+    assert.ok(approvedMember.preview.effects.some(effect => effect.includes("No contribution obligations")));
+    assert.equal((await one(c, "SELECT status FROM ajo_member_join_requests WHERE id=$1", [memberApplicationId])).status, "approved");
+    assert.equal((await one(c, "SELECT member_id FROM ajo_member_access WHERE account_id=$1 AND group_id=$2", [portalAccount, group])).member_id, approvedMemberId);
+    let portalState = await workspace(c, user);
+    assert.equal(portalState.obligations.filter(item => item.memberId === approvedMemberId).length, 0, "approving a group request must not create financial obligations");
+    assert.equal(portalState.entitlements.filter(item => item.memberId === approvedMemberId).length, 0, "approving a group request must not enroll the applicant in a payout cycle");
     const bulkAdd = await apply({
       action: "bulk_add_members",
       groupId: group,
@@ -157,6 +182,26 @@ test("database-backed commands preserve money, permissions, previews, correction
     const cycle = state.cycles.find(t => t.groupId === group)!;
     assert.equal(state.entitlements.find(t => t.memberId === m1)!.gross, "400000");
     const firstContribution = state.obligations.filter(o => o.memberId === m1).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))[0]!;
+    const correctionId = randomUUID();
+    await c.query(
+      `INSERT INTO ajo_member_correction_requests
+       (id,account_id,group_id,member_id,record_member_id,record_type,record_id,details,status)
+       VALUES ($1,$2,$3,$4,$5,'contribution',$6,'Please review this visible contribution record','pending')`,
+      [correctionId, portalAccount, group, approvedMemberId, m1, firstContribution.id],
+    );
+    const paidBeforeCorrectionReview = state.obligations.find(o => o.id === firstContribution.id)!.paid;
+    const activityBeforeCorrectionReview = state.activity.length;
+    await apply({
+      action: "review_member_correction",
+      groupId: group,
+      memberCorrectionId: correctionId,
+      choice: "acknowledged",
+      reason: "Owner checked the original financial entry",
+    });
+    assert.equal((await one(c, "SELECT status FROM ajo_member_correction_requests WHERE id=$1", [correctionId])).status, "acknowledged");
+    portalState = await workspace(c, user);
+    assert.equal(portalState.obligations.find(o => o.id === firstContribution.id)!.paid, paidBeforeCorrectionReview, "acknowledging a member request must not alter money records");
+    assert.equal(portalState.activity.length, activityBeforeCorrectionReview + 1, "review decisions must be audited");
     const receipt = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, selectedIds: [firstContribution.id], amount: "450000", date: "2026-01-01" });
     state = await workspace(c, user);
     assert.equal(state.members.find(m => m.id === m1)!.credit, "50000");

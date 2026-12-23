@@ -319,12 +319,12 @@ export const ResetMemberPinResponse = zod.object({
  * @summary Current member account and approved group memberships
  */
 export const GetMemberSessionResponse = zod.object({
-  "account": zod.object({
+  "account": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "phone": zod.string(),
   "email": zod.string()
-}),
+}),zod.null()]),
   "memberships": zod.array(zod.object({
   "groupId": zod.string(),
   "groupName": zod.string(),

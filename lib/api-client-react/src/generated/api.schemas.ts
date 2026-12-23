@@ -88,7 +88,7 @@ export interface MemberLoginResponse {
 }
 
 export interface MemberSession {
-  account: MemberAccount;
+  account: MemberAccount | null;
   memberships: MemberMembership[];
 }
 

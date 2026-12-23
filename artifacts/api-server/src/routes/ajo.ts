@@ -3,7 +3,7 @@ import { PreviewAjoCommandBody, PreviewAjoCommandResponse, ExecuteAjoCommandBody
 import { requireAjoUser } from "../lib/ajo/auth";
 import { command, transaction, freshUser } from "../lib/ajo/engine";
 import { workspace } from "../lib/ajo/workspace";
-import { ensure, requireOwner, requirePermission, rows, type User } from "../lib/ajo/types";
+import { ensure, one, requireOwner, requirePermission, rows, type User } from "../lib/ajo/types";
 import { date } from "../lib/ajo/dates";
 import { randomBytes, randomUUID } from "node:crypto";
 import { memberDigest, normalizeMemberPhone } from "../lib/ajo/member-auth";

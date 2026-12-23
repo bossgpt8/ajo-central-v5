@@ -9,6 +9,6 @@ import type { MemberAccount } from './memberAccount';
 import type { MemberMembership } from './memberMembership';
 
 export interface MemberSession {
-  account: MemberAccount;
+  account: MemberAccount | null;
   memberships: MemberMembership[];
 }

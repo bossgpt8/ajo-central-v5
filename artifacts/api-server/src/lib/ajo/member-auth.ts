@@ -33,6 +33,18 @@ export function memberDigest(value: string): string {
   return createHmac("sha256", sessionSecret()).update(value).digest("hex");
 }
 
+export function memberDigestMatches(value: string, expectedHex: string): boolean {
+  const actual = Buffer.from(memberDigest(value), "hex");
+  const expected = Buffer.from(expectedHex, "hex");
+  return expected.length === actual.length && timingSafeEqual(actual, expected);
+}
+
+function constantTimeTextEqual(left: string, right: string): boolean {
+  const leftBytes = Buffer.from(left);
+  const rightBytes = Buffer.from(right);
+  return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
+}
+
 export function normalizeMemberPhone(value: string): string {
   const digits = value.replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("0")) return `+234${digits.slice(1)}`;
@@ -101,6 +113,7 @@ export function clearMemberSessionCookies(res: Parameters<RequestHandler>[1]) {
 }
 
 export async function createMemberSession(c: Client, accountId: string) {
+  await c.query("DELETE FROM ajo_member_sessions WHERE expires_at<NOW() OR revoked_at<NOW()-INTERVAL '30 days'");
   const token = randomBytes(32).toString("base64url");
   const csrf = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + MEMBER_SESSION_TTL_MS);
@@ -141,6 +154,7 @@ export async function countAuthAttempt(
   scope: "lookup" | "register" | "login" | "reset",
 ): Promise<boolean> {
   const now = new Date();
+  await c.query("DELETE FROM ajo_member_auth_limits WHERE updated_at<NOW()-INTERVAL '7 days'");
   const subjects = [
     { key: `${scope}:phone:${phone}`, limit: scope === "lookup" ? 12 : 5 },
     { key: `${scope}:ip:${ip || "unknown"}`, limit: scope === "lookup" ? 30 : 20 },
@@ -181,21 +195,39 @@ export function memberSessionLocals(res: Parameters<RequestHandler>[1]) {
   };
 }
 
-export const requireMemberSession: RequestHandler = async (req, res, next) => {
+async function attachMemberSession(req: Parameters<RequestHandler>[0], res: Parameters<RequestHandler>[1]) {
+  const token = cookieValue(req, MEMBER_SESSION_COOKIE);
+  if (!token) return false;
+  const result = await pool.query(
+    `SELECT s.id AS "sessionId",s.account_id AS "accountId",s.csrf_hash AS "csrfHash",a.name,a.phone,a.email
+     FROM ajo_member_sessions s
+     JOIN ajo_member_accounts a ON a.id=s.account_id
+     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW()`,
+    [memberDigest(`session:${token}`)],
+  );
+  const row = result.rows[0];
+  if (!row) return false;
+  res.locals.memberSession = { id: row.sessionId, accountId: row.accountId, csrfHash: row.csrfHash };
+  res.locals.memberAccount = { id: row.accountId, name: row.name, phone: row.phone, email: row.email };
+  return true;
+}
+
+export const resolveOptionalMemberSession: RequestHandler = async (req, res, next) => {
   try {
     const token = cookieValue(req, MEMBER_SESSION_COOKIE);
-    ensure(token, "Please sign in with your phone number and PIN.", 401);
-    const result = await pool.query(
-      `SELECT s.id AS "sessionId",s.account_id AS "accountId",s.csrf_hash AS "csrfHash",a.name,a.phone,a.email
-       FROM ajo_member_sessions s
-       JOIN ajo_member_accounts a ON a.id=s.account_id
-       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW()`,
-      [memberDigest(`session:${token}`)],
-    );
-    const row = result.rows[0];
-    ensure(row, "Please sign in with your phone number and PIN.", 401);
-    res.locals.memberSession = { id: row.sessionId, accountId: row.accountId, csrfHash: row.csrfHash };
-    res.locals.memberAccount = { id: row.accountId, name: row.name, phone: row.phone, email: row.email };
+    if (await attachMemberSession(req, res)) { next(); return; }
+    res.locals.memberSession = null;
+    res.locals.memberAccount = null;
+    if (token) clearMemberSessionCookies(res);
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const requireMemberSession: RequestHandler = async (req, res, next) => {
+  try {
+    ensure(await attachMemberSession(req, res), "Please sign in with your phone number and PIN.", 401);
     next();
   } catch (error) {
     next(error);
@@ -207,8 +239,8 @@ export const requireMemberCsrf: RequestHandler = (req, res, next) => {
     const { session } = memberSessionLocals(res);
     const cookie = cookieValue(req, MEMBER_CSRF_COOKIE);
     const header = req.get("x-ajo-member-csrf");
-    ensure(cookie && header && cookie === header, "Refresh the page and try again.", 403);
-    ensure(memberDigest(`csrf:${cookie}`) === session.csrfHash, "Refresh the page and try again.", 403);
+    ensure(cookie && header && constantTimeTextEqual(cookie, header), "Refresh the page and try again.", 403);
+    ensure(memberDigestMatches(`csrf:${cookie}`, session.csrfHash), "Refresh the page and try again.", 403);
     next();
   } catch (error) {
     next(error);

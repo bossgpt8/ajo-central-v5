@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import { useGetAjoIdentityLinks, getGetAjoIdentityLinksQueryKey } from '@workspace/api-client-react';
+import { useGetAjoIdentityLinks, getGetAjoIdentityLinksQueryKey, getGetAjoMemberReviewQueryKey, useGetAjoMemberReview } from '@workspace/api-client-react';
 import { AlertTriangle, ArrowRight, Banknote, Clock3, Coins, FileText, LayoutGrid, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useLookups, useWs } from '@/lib/ws';
 import { big, formatDate, formatDateTime, formatKobo, humanize } from '@/lib/money';
@@ -22,6 +22,14 @@ export default function Dashboard() {
       enabled: owner,
       queryKey: getGetAjoIdentityLinksQueryKey(),
       refetchInterval: owner ? 30_000 : false,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const memberReview = useGetAjoMemberReview({
+    query: {
+      enabled: owner,
+      queryKey: getGetAjoMemberReviewQueryKey(),
+      refetchInterval: owner ? 5_000 : false,
       refetchOnWindowFocus: true,
     },
   });
@@ -103,6 +111,13 @@ export default function Dashboard() {
               <Link href="/administrators" className="ajo-list-row" data-testid="link-pending-account-approvals">
                 <span className="ajo-activity-mark"><ShieldCheck size={17} /></span>
                 <div className="ajo-row-main"><div className="ajo-row-title">Sign-in requests</div><div className="ajo-row-detail">{approvals.isLoading ? 'Checking requests…' : approvals.error ? 'Unable to check right now' : `${approvals.data?.requests.length ?? 0} waiting for owner review`}</div></div>
+                <ArrowRight size={17} />
+              </Link>
+            )}
+            {owner && (
+              <Link href="/member-review" className="ajo-list-row" data-testid="link-pending-member-review">
+                <span className="ajo-activity-mark"><Users size={17} /></span>
+                <div className="ajo-row-main"><div className="ajo-row-title">Member requests</div><div className="ajo-row-detail">{memberReview.isLoading ? 'Checking requests…' : memberReview.error ? 'Unable to check right now' : `${(memberReview.data?.joinRequests.length ?? 0) + (memberReview.data?.correctionRequests.length ?? 0)} waiting for review`}</div></div>
                 <ArrowRight size={17} />
               </Link>
             )}
