@@ -4,6 +4,7 @@ import { date, today } from "./dates";
 import { money, formatMoney } from "./money";
 import { event, availableCredit, requiredReason, memberRecord } from "./records";
 import { currentCycleOrNull, refreshCycle, completeCycles } from "./cycles";
+import { normalizeMemberPhone } from "./member-auth";
 
 async function addMember(c: Client, group: Row, cmd: Command) {
   ensure(cmd.member, "Enter the member's details.");
@@ -15,6 +16,93 @@ async function addMember(c: Client, group: Row, cmd: Command) {
   return one(c, "SELECT * FROM ajo_members WHERE id=$1", [id]);
 }
 export async function memberCommand(c: Client, user: User, group: Row, cmd: Command) {
+  if (cmd.action === "approve_member_join_request" || cmd.action === "reject_member_join_request") {
+    requireOwner(user);
+    ensure(cmd.memberApplicationId, "Choose the member's group request.");
+    const reason = requiredReason(cmd.reason);
+    const request = await one(c, `SELECT r.*,a.name AS account_name,a.phone AS account_phone,a.person_id AS account_person_id
+      FROM ajo_member_join_requests r
+      JOIN ajo_member_accounts a ON a.id=r.account_id
+      WHERE r.id=$1 AND r.group_id=$2
+      FOR UPDATE OF r,a`, [cmd.memberApplicationId, group.id]);
+    ensure(request.status === "pending", "This group request has already been reviewed.", 409);
+    if (cmd.action === "reject_member_join_request") {
+      await c.query(
+        "UPDATE ajo_member_join_requests SET status='rejected',reviewed_at=NOW(),reviewed_by=$2,reason=$3 WHERE id=$1",
+        [request.id, user.id, reason],
+      );
+      return { id: request.id, effects: [`Reject ${request.account_name}'s request to join ${group.name}.`, `Reason: ${reason}`, "No membership or financial record is created."] };
+    }
+
+    ensure(group.status === "active", "Only an active group can accept a new member.");
+    const existingAccess = await rows(c, "SELECT id FROM ajo_member_access WHERE account_id=$1 AND group_id=$2", [request.account_id, group.id]);
+    ensure(existingAccess.length === 0, "This account already has access to the group.", 409);
+    let membership: Row;
+    if (cmd.matchedMemberId) {
+      membership = await one(c, "SELECT * FROM ajo_members WHERE id=$1 AND group_id=$2 FOR UPDATE", [cmd.matchedMemberId, group.id]);
+      ensure(membership.status !== "exited", "An exited membership cannot be claimed for a new account.");
+      if (request.account_person_id) {
+        ensure(request.account_person_id === membership.person_id, "This account is already linked to a different person. Ask the owner to review the identity.");
+      } else {
+        let phoneMatches = false;
+        try { phoneMatches = normalizeMemberPhone(request.account_phone) === normalizeMemberPhone(membership.phone); } catch { phoneMatches = false; }
+        ensure(phoneMatches, "The selected membership phone does not match this member account.");
+        await c.query("UPDATE ajo_member_accounts SET person_id=$2 WHERE id=$1 AND person_id IS NULL", [request.account_id, membership.person_id]);
+      }
+    } else {
+      ensure(Number.isInteger(cmd.slot) && cmd.slot! >= 1 && cmd.slot! <= 366, "Assign a collection number from 1 to 366.");
+      let personId = request.account_person_id as string | null;
+      if (personId) {
+        const duplicate = await rows(c, "SELECT id FROM ajo_members WHERE person_id=$1 AND group_id=$2 AND status<>'exited'", [personId, group.id]);
+        ensure(duplicate.length === 0, "This person already has a membership in the group. Select it for review instead of creating a duplicate.");
+      } else {
+        personId = randomUUID();
+        await c.query("INSERT INTO ajo_people (id,name,phone) VALUES ($1,$2,$3)", [personId, request.account_name, request.account_phone]);
+        await c.query("UPDATE ajo_member_accounts SET person_id=$2 WHERE id=$1 AND person_id IS NULL", [request.account_id, personId]);
+      }
+      const memberId = randomUUID();
+      membership = await one(c, `INSERT INTO ajo_members (id,person_id,group_id,name,phone,notes,slot,status)
+        VALUES ($1,$2,$3,$4,$5,'',$6,'active') RETURNING *`,
+      [memberId, personId, group.id, request.account_name, request.account_phone, cmd.slot]);
+    }
+    await c.query(
+      "INSERT INTO ajo_member_access (id,account_id,group_id,member_id,approved_by) VALUES ($1,$2,$3,$4,$5)",
+      [randomUUID(), request.account_id, group.id, membership.id, user.id],
+    );
+    await c.query(
+      "UPDATE ajo_member_join_requests SET status='approved',reviewed_at=NOW(),reviewed_by=$2,member_id=$3,reason=$4 WHERE id=$1",
+      [request.id, user.id, membership.id, reason],
+    );
+    return {
+      id: membership.id,
+      effects: [
+        `Approve ${request.account_name} for ${group.name} and link the reviewed membership.`,
+        `Collection number ${membership.slot} is assigned to the membership.`,
+        `Reason: ${reason}`,
+        "No contribution obligations, payouts or current-cycle enrollment are created. Review cycle joining separately.",
+      ],
+    };
+  }
+  if (cmd.action === "review_member_correction") {
+    requireOwner(user);
+    ensure(cmd.memberCorrectionId, "Choose the correction request to review.");
+    ensure(cmd.choice === "acknowledged" || cmd.choice === "declined", "Choose whether to acknowledge or decline this request.");
+    const reason = requiredReason(cmd.reason);
+    const request = await one(c, "SELECT * FROM ajo_member_correction_requests WHERE id=$1 AND group_id=$2 FOR UPDATE", [cmd.memberCorrectionId, group.id]);
+    ensure(request.status === "pending", "This correction request has already been reviewed.", 409);
+    await c.query(
+      "UPDATE ajo_member_correction_requests SET status=$2,reviewed_at=NOW(),reviewed_by=$3,review_note=$4 WHERE id=$1",
+      [request.id, cmd.choice, user.id, reason],
+    );
+    return {
+      id: request.id,
+      effects: [
+        `${cmd.choice === "acknowledged" ? "Acknowledge" : "Decline"} the member's request for ${request.record_type} record ${request.record_id}.`,
+        `Owner note: ${reason}`,
+        "This review does not change the financial record. Use the existing reviewed correction workflow if a source record needs an update.",
+      ],
+    };
+  }
   if (cmd.action === "add_member") {
     requirePermission(user, "manage_members", group.id);
     const m = await addMember(c, group, cmd);

@@ -7,6 +7,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { ZodError } from "zod/v4";
 import ajoRouter from "./routes/ajo";
+import memberRouter from "./routes/member";
 import { AjoError } from "./lib/ajo/types";
 
 const app: Express = express();
@@ -36,8 +37,11 @@ app.use(cors({ credentials: true, origin: false }));
 app.use(express.json({ limit: "128kb" }));
 app.use(express.urlencoded({ extended: false, limit: "128kb" }));
 app.use("/api/ajo", rateLimit({ windowMs: 60_000, limit: 240, standardHeaders: "draft-8", legacyHeaders: false }));
+app.use("/api/member/auth", rateLimit({ windowMs: 15 * 60_000, limit: 40, standardHeaders: "draft-8", legacyHeaders: false }));
+app.use("/api/member", rateLimit({ windowMs: 60_000, limit: 240, standardHeaders: "draft-8", legacyHeaders: false }));
 
 app.use("/api", router);
+app.use("/api", memberRouter);
 app.use("/api", ajoRouter);
 app.use((error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error instanceof AjoError) { res.status(error.status).json({ error: error.message }); return; }

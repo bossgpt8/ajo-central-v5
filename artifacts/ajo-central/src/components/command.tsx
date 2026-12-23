@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
-  getGetAjoIdentityLinksQueryKey, getGetAjoWorkspaceQueryKey, useExecuteAjoCommand, usePreviewAjoCommand,
+  getGetAjoIdentityLinksQueryKey, getGetAjoMemberReviewQueryKey, getGetAjoWorkspaceQueryKey, useExecuteAjoCommand, usePreviewAjoCommand,
   type AjoCommandInput, type AjoCommandResult, type AjoPreview,
 } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -80,6 +80,9 @@ export function CommandProvider({ children }: { children: ReactNode }) {
       await qc.invalidateQueries({ queryKey: getGetAjoWorkspaceQueryKey() });
       if (pending.cmd.action === 'approve_firebase_link' || pending.cmd.action === 'reject_firebase_link') {
         await qc.invalidateQueries({ queryKey: getGetAjoIdentityLinksQueryKey() });
+      }
+      if (pending.cmd.action === 'approve_member_join_request' || pending.cmd.action === 'reject_member_join_request' || pending.cmd.action === 'review_member_correction') {
+        await qc.invalidateQueries({ queryKey: getGetAjoMemberReviewQueryKey() });
       }
       toast({ title: 'Saved', description: result.message });
       pending.resolve(result);

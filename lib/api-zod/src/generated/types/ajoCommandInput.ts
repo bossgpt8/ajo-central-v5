@@ -27,6 +27,9 @@ export interface AjoCommandInput {
   cycleId?: string;
   relatedId?: string;
   targetGroupId?: string;
+  memberApplicationId?: string;
+  memberCorrectionId?: string;
+  matchedMemberId?: string;
   /** @maxLength 2000 */
   reason?: string;
   /** @pattern ^[0-9]+$ */

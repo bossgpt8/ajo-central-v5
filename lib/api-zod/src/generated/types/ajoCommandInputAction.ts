@@ -48,4 +48,7 @@ export const AjoCommandInputAction = {
   unlock_slot: 'unlock_slot',
   approve_firebase_link: 'approve_firebase_link',
   reject_firebase_link: 'reject_firebase_link',
+  approve_member_join_request: 'approve_member_join_request',
+  reject_member_join_request: 'reject_member_join_request',
+  review_member_correction: 'review_member_correction',
 } as const;

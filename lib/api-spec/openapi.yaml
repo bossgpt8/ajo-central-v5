@@ -34,6 +34,138 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AjoWorkspace" }
+  /member/auth/lookup:
+    post:
+      operationId: lookupMemberPhone
+      summary: Check whether a phone number already has a member account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberPhoneInput" }
+      responses:
+        "200":
+          description: Account lookup result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberPhoneLookup" }
+  /member/auth/register:
+    post:
+      operationId: registerMemberAccount
+      summary: Create a member account with a four-digit PIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberRegistrationInput" }
+      responses:
+        "201":
+          description: Account created, with no group access until approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberMessage" }
+  /member/auth/login:
+    post:
+      operationId: loginMemberAccount
+      summary: Start a persistent member session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberLoginInput" }
+      responses:
+        "200":
+          description: Signed-in member account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberLoginResponse" }
+  /member/auth/logout:
+    post:
+      operationId: logoutMemberAccount
+      summary: Revoke the current member session
+      responses:
+        "200":
+          description: Signed-out confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberMessage" }
+  /member/auth/pin-reset:
+    post:
+      operationId: resetMemberPin
+      summary: Replace a PIN using a single-use owner-issued reset code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberPinResetInput" }
+      responses:
+        "200":
+          description: PIN changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberMessage" }
+  /member/auth/session:
+    get:
+      operationId: getMemberSession
+      summary: Current member account and approved group memberships
+      responses:
+        "200":
+          description: Member session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberSession" }
+  /member/catalog:
+    get:
+      operationId: getMemberCatalog
+      summary: Active groups and public roster details available to a signed-in member
+      responses:
+        "200":
+          description: Joinable groups with names and collection numbers only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberCatalog" }
+  /member/join-requests:
+    post:
+      operationId: createMemberJoinRequest
+      summary: Apply to join one active group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberJoinRequestInput" }
+      responses:
+        "201":
+          description: Application awaiting owner review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberJoinRequestResult" }
+  /member/groups/{groupId}:
+    get:
+      operationId: getMemberGroupRecords
+      summary: Group roster and contribution records for an approved membership
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Approved group records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberGroupRecords" }
+  /member/correction-requests:
+    post:
+      operationId: createMemberCorrectionRequest
+      summary: Ask the owner to review a visible contribution record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberCorrectionRequestInput" }
+      responses:
+        "201":
+          description: Correction request awaiting review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberCorrectionRequestResult" }
   /ajo/identity-links:
     get:
       operationId: getAjoIdentityLinks
@@ -44,6 +176,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AjoIdentityLinks" }
+  /ajo/member-review:
+    get:
+      operationId: getAjoMemberReview
+      summary: Owner queue for member join and record-correction requests
+      responses:
+        "200":
+          description: Pending member requests and accounts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoMemberReview" }
+  /ajo/member-accounts/{accountId}/pin-reset:
+    post:
+      operationId: issueAjoMemberPinReset
+      summary: Issue a one-time PIN reset code after verifying a member
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AjoMemberPinResetIssueInput" }
+      responses:
+        "200":
+          description: One-time reset code shown only to the owner
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AjoMemberPinResetIssue" }
   /ajo/preview:
     post:
       operationId: previewAjoCommand
@@ -90,6 +249,235 @@ paths:
               schema: { type: string }
 components:
   schemas:
+    MemberPhoneInput:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, minLength: 7, maxLength: 40 }
+    MemberPhoneLookup:
+      type: object
+      required: [hasAccount, message]
+      properties:
+        hasAccount: { type: boolean }
+        message: { type: string }
+    MemberRegistrationInput:
+      type: object
+      required: [phone, name, pin, pinConfirmation]
+      properties:
+        phone: { type: string, minLength: 7, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, maxLength: 254 }
+        pin: { type: string, pattern: "^[0-9]{4}$" }
+        pinConfirmation: { type: string, pattern: "^[0-9]{4}$" }
+    MemberLoginInput:
+      type: object
+      required: [phone, pin]
+      properties:
+        phone: { type: string, minLength: 7, maxLength: 40 }
+        pin: { type: string, pattern: "^[0-9]{4}$" }
+    MemberPinResetInput:
+      type: object
+      required: [phone, resetCode, pin, pinConfirmation]
+      properties:
+        phone: { type: string, minLength: 7, maxLength: 40 }
+        resetCode: { type: string, minLength: 20, maxLength: 80 }
+        pin: { type: string, pattern: "^[0-9]{4}$" }
+        pinConfirmation: { type: string, pattern: "^[0-9]{4}$" }
+    MemberMessage:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    MemberAccount:
+      type: object
+      required: [id, name, phone, email]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+    MemberMembership:
+      type: object
+      required: [groupId, groupName, memberId, slot]
+      properties:
+        groupId: { type: string }
+        groupName: { type: string }
+        memberId: { type: string }
+        slot: { type: integer }
+    MemberLoginResponse:
+      type: object
+      required: [account, memberships]
+      properties:
+        account: { $ref: "#/components/schemas/MemberAccount" }
+        memberships: { type: array, items: { $ref: "#/components/schemas/MemberMembership" } }
+    MemberSession:
+      type: object
+      required: [account, memberships]
+      properties:
+        account: { $ref: "#/components/schemas/MemberAccount" }
+        memberships: { type: array, items: { $ref: "#/components/schemas/MemberMembership" } }
+    MemberJoinRequestInput:
+      type: object
+      required: [groupId]
+      properties:
+        groupId: { type: string, minLength: 1, maxLength: 120 }
+    MemberCatalogMember:
+      type: object
+      required: [name, slot]
+      properties:
+        name: { type: string }
+        slot: { type: integer }
+    MemberCatalogGroup:
+      type: object
+      required: [id, name, description, memberCount, members, requestStatus]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        memberCount: { type: integer }
+        members: { type: array, items: { $ref: "#/components/schemas/MemberCatalogMember" } }
+        requestStatus: { type: string, enum: [none, pending, approved, rejected] }
+    MemberCatalog:
+      type: object
+      required: [groups]
+      properties:
+        groups: { type: array, items: { $ref: "#/components/schemas/MemberCatalogGroup" } }
+    MemberJoinRequestResult:
+      type: object
+      required: [requestId, status, message]
+      properties:
+        requestId: { type: string }
+        status: { type: string, enum: [pending] }
+        message: { type: string }
+    MemberCorrectionRequestInput:
+      type: object
+      required: [groupId, recordType, recordId, details]
+      properties:
+        groupId: { type: string, minLength: 1, maxLength: 120 }
+        recordType: { type: string, enum: [contribution, receipt] }
+        recordId: { type: string, minLength: 1, maxLength: 120 }
+        details: { type: string, minLength: 5, maxLength: 1000 }
+    MemberCorrectionRequestResult:
+      type: object
+      required: [requestId, status, message]
+      properties:
+        requestId: { type: string }
+        status: { type: string, enum: [pending] }
+        message: { type: string }
+    MemberGroup:
+      type: object
+      required: [id, name, description, contributionAmount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        contributionAmount: { type: string }
+    MemberGroupPerson:
+      type: object
+      required: [memberId, name, phone, slot, status]
+      properties:
+        memberId: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        slot: { type: integer }
+        status: { type: string }
+    MemberContribution:
+      type: object
+      required: [id, memberId, memberName, dueDate, amount, paid, status]
+      properties:
+        id: { type: string }
+        memberId: { type: string }
+        memberName: { type: string }
+        dueDate: { type: string }
+        amount: { type: string }
+        paid: { type: string }
+        status: { type: string, enum: [paid, unpaid] }
+    MemberReceipt:
+      type: object
+      required: [id, memberId, memberName, date, amount, kind]
+      properties:
+        id: { type: string }
+        memberId: { type: string }
+        memberName: { type: string }
+        date: { type: string }
+        amount: { type: string }
+        kind: { type: string }
+    MemberCorrectionRequest:
+      type: object
+      required: [id, recordType, recordId, recordMemberName, details, status, createdAt]
+      properties:
+        id: { type: string }
+        recordType: { type: string, enum: [contribution, receipt] }
+        recordId: { type: string }
+        recordMemberName: { type: string }
+        details: { type: string }
+        status: { type: string, enum: [pending, acknowledged, declined] }
+        createdAt: { type: string, format: date-time }
+    MemberGroupRecords:
+      type: object
+      required: [group, members, contributions, receipts, correctionRequests]
+      properties:
+        group: { $ref: "#/components/schemas/MemberGroup" }
+        members: { type: array, items: { $ref: "#/components/schemas/MemberGroupPerson" } }
+        contributions: { type: array, items: { $ref: "#/components/schemas/MemberContribution" } }
+        receipts: { type: array, items: { $ref: "#/components/schemas/MemberReceipt" } }
+        correctionRequests: { type: array, items: { $ref: "#/components/schemas/MemberCorrectionRequest" } }
+    AjoMemberReviewApplication:
+      type: object
+      required: [id, accountId, accountName, phone, email, groupId, groupName, requestedAt, status, matchingMembers]
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        accountName: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        groupId: { type: string }
+        groupName: { type: string }
+        requestedAt: { type: string, format: date-time }
+        status: { type: string, enum: [pending] }
+        matchingMembers: { type: array, items: { $ref: "#/components/schemas/MemberGroupPerson" } }
+    AjoMemberReviewCorrection:
+      type: object
+      required: [id, accountName, phone, groupId, groupName, recordType, recordId, recordMemberName, details, status, createdAt]
+      properties:
+        id: { type: string }
+        accountName: { type: string }
+        phone: { type: string }
+        groupId: { type: string }
+        groupName: { type: string }
+        recordType: { type: string, enum: [contribution, receipt] }
+        recordId: { type: string }
+        recordMemberName: { type: string }
+        details: { type: string }
+        status: { type: string, enum: [pending] }
+        createdAt: { type: string, format: date-time }
+    AjoMemberAccount:
+      type: object
+      required: [id, name, phone, email, groupCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        groupCount: { type: integer }
+    AjoMemberReview:
+      type: object
+      required: [joinRequests, correctionRequests, accounts]
+      properties:
+        joinRequests: { type: array, items: { $ref: "#/components/schemas/AjoMemberReviewApplication" } }
+        correctionRequests: { type: array, items: { $ref: "#/components/schemas/AjoMemberReviewCorrection" } }
+        accounts: { type: array, items: { $ref: "#/components/schemas/AjoMemberAccount" } }
+    AjoMemberPinResetIssueInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 4, maxLength: 500 }
+    AjoMemberPinResetIssue:
+      type: object
+      required: [resetCode, expiresAt]
+      properties:
+        resetCode: { type: string }
+        expiresAt: { type: string, format: date-time }
     HealthStatus:
       type: object
       properties:
@@ -345,7 +733,7 @@ components:
       properties:
         action:
           type: string
-          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, bulk_add_members, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot, approve_firebase_link, reject_firebase_link]
+          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, bulk_add_members, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot, approve_firebase_link, reject_firebase_link, approve_member_join_request, reject_member_join_request, review_member_correction]
         idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
         previewId: { type: string }
         groupId: { type: string }
@@ -354,6 +742,9 @@ components:
         cycleId: { type: string }
         relatedId: { type: string }
         targetGroupId: { type: string }
+        memberApplicationId: { type: string }
+        memberCorrectionId: { type: string }
+        matchedMemberId: { type: string }
         reason: { type: string, maxLength: 2000 }
         amount: { type: string, pattern: "^[0-9]+$" }
         date: { type: string }

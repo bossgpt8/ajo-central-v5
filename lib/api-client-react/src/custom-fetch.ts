@@ -346,6 +346,23 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
+  // Member sessions use an HttpOnly session cookie plus a readable
+  // double-submit CSRF token. Keep the session token out of JavaScript.
+  const requestUrl = resolveUrl(input);
+  const isMemberApi = requestUrl.includes("/member/");
+  if (isMemberApi && method !== "GET" && method !== "HEAD" && typeof document !== "undefined") {
+    const csrfCookie = document.cookie.split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("ajo_member_csrf="));
+    if (csrfCookie) {
+      try {
+        headers.set("x-ajo-member-csrf", decodeURIComponent(csrfCookie.slice("ajo_member_csrf=".length)));
+      } catch {
+        // The server will reject an unreadable token; never synthesize one.
+      }
+    }
+  }
+
   // Attach bearer token when an auth getter is configured and no
   // Authorization header has been explicitly provided.
   if (_authTokenGetter && !headers.has("authorization")) {

@@ -5,6 +5,335 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface MemberPhoneInput {
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+}
+
+export interface MemberPhoneLookup {
+  hasAccount: boolean;
+  message: string;
+}
+
+export interface MemberRegistrationInput {
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 254 */
+  email?: string;
+  /** @pattern ^[0-9]{4}$ */
+  pin: string;
+  /** @pattern ^[0-9]{4}$ */
+  pinConfirmation: string;
+}
+
+export interface MemberLoginInput {
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+  /** @pattern ^[0-9]{4}$ */
+  pin: string;
+}
+
+export interface MemberPinResetInput {
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+  /**
+     * @minLength 20
+     * @maxLength 80
+     */
+  resetCode: string;
+  /** @pattern ^[0-9]{4}$ */
+  pin: string;
+  /** @pattern ^[0-9]{4}$ */
+  pinConfirmation: string;
+}
+
+export interface MemberMessage {
+  message: string;
+}
+
+export interface MemberAccount {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+}
+
+export interface MemberMembership {
+  groupId: string;
+  groupName: string;
+  memberId: string;
+  slot: number;
+}
+
+export interface MemberLoginResponse {
+  account: MemberAccount;
+  memberships: MemberMembership[];
+}
+
+export interface MemberSession {
+  account: MemberAccount;
+  memberships: MemberMembership[];
+}
+
+export interface MemberJoinRequestInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  groupId: string;
+}
+
+export interface MemberCatalogMember {
+  name: string;
+  slot: number;
+}
+
+export type MemberCatalogGroupRequestStatus = typeof MemberCatalogGroupRequestStatus[keyof typeof MemberCatalogGroupRequestStatus];
+
+
+export const MemberCatalogGroupRequestStatus = {
+  none: 'none',
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface MemberCatalogGroup {
+  id: string;
+  name: string;
+  description: string;
+  memberCount: number;
+  members: MemberCatalogMember[];
+  requestStatus: MemberCatalogGroupRequestStatus;
+}
+
+export interface MemberCatalog {
+  groups: MemberCatalogGroup[];
+}
+
+export type MemberJoinRequestResultStatus = typeof MemberJoinRequestResultStatus[keyof typeof MemberJoinRequestResultStatus];
+
+
+export const MemberJoinRequestResultStatus = {
+  pending: 'pending',
+} as const;
+
+export interface MemberJoinRequestResult {
+  requestId: string;
+  status: MemberJoinRequestResultStatus;
+  message: string;
+}
+
+export type MemberCorrectionRequestInputRecordType = typeof MemberCorrectionRequestInputRecordType[keyof typeof MemberCorrectionRequestInputRecordType];
+
+
+export const MemberCorrectionRequestInputRecordType = {
+  contribution: 'contribution',
+  receipt: 'receipt',
+} as const;
+
+export interface MemberCorrectionRequestInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  groupId: string;
+  recordType: MemberCorrectionRequestInputRecordType;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  recordId: string;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  details: string;
+}
+
+export type MemberCorrectionRequestResultStatus = typeof MemberCorrectionRequestResultStatus[keyof typeof MemberCorrectionRequestResultStatus];
+
+
+export const MemberCorrectionRequestResultStatus = {
+  pending: 'pending',
+} as const;
+
+export interface MemberCorrectionRequestResult {
+  requestId: string;
+  status: MemberCorrectionRequestResultStatus;
+  message: string;
+}
+
+export interface MemberGroup {
+  id: string;
+  name: string;
+  description: string;
+  contributionAmount: string;
+}
+
+export interface MemberGroupPerson {
+  memberId: string;
+  name: string;
+  phone: string;
+  slot: number;
+  status: string;
+}
+
+export type MemberContributionStatus = typeof MemberContributionStatus[keyof typeof MemberContributionStatus];
+
+
+export const MemberContributionStatus = {
+  paid: 'paid',
+  unpaid: 'unpaid',
+} as const;
+
+export interface MemberContribution {
+  id: string;
+  memberId: string;
+  memberName: string;
+  dueDate: string;
+  amount: string;
+  paid: string;
+  status: MemberContributionStatus;
+}
+
+export interface MemberReceipt {
+  id: string;
+  memberId: string;
+  memberName: string;
+  date: string;
+  amount: string;
+  kind: string;
+}
+
+export type MemberCorrectionRequestRecordType = typeof MemberCorrectionRequestRecordType[keyof typeof MemberCorrectionRequestRecordType];
+
+
+export const MemberCorrectionRequestRecordType = {
+  contribution: 'contribution',
+  receipt: 'receipt',
+} as const;
+
+export type MemberCorrectionRequestStatus = typeof MemberCorrectionRequestStatus[keyof typeof MemberCorrectionRequestStatus];
+
+
+export const MemberCorrectionRequestStatus = {
+  pending: 'pending',
+  acknowledged: 'acknowledged',
+  declined: 'declined',
+} as const;
+
+export interface MemberCorrectionRequest {
+  id: string;
+  recordType: MemberCorrectionRequestRecordType;
+  recordId: string;
+  recordMemberName: string;
+  details: string;
+  status: MemberCorrectionRequestStatus;
+  createdAt: string;
+}
+
+export interface MemberGroupRecords {
+  group: MemberGroup;
+  members: MemberGroupPerson[];
+  contributions: MemberContribution[];
+  receipts: MemberReceipt[];
+  correctionRequests: MemberCorrectionRequest[];
+}
+
+export type AjoMemberReviewApplicationStatus = typeof AjoMemberReviewApplicationStatus[keyof typeof AjoMemberReviewApplicationStatus];
+
+
+export const AjoMemberReviewApplicationStatus = {
+  pending: 'pending',
+} as const;
+
+export interface AjoMemberReviewApplication {
+  id: string;
+  accountId: string;
+  accountName: string;
+  phone: string;
+  email: string;
+  groupId: string;
+  groupName: string;
+  requestedAt: string;
+  status: AjoMemberReviewApplicationStatus;
+  matchingMembers: MemberGroupPerson[];
+}
+
+export type AjoMemberReviewCorrectionRecordType = typeof AjoMemberReviewCorrectionRecordType[keyof typeof AjoMemberReviewCorrectionRecordType];
+
+
+export const AjoMemberReviewCorrectionRecordType = {
+  contribution: 'contribution',
+  receipt: 'receipt',
+} as const;
+
+export type AjoMemberReviewCorrectionStatus = typeof AjoMemberReviewCorrectionStatus[keyof typeof AjoMemberReviewCorrectionStatus];
+
+
+export const AjoMemberReviewCorrectionStatus = {
+  pending: 'pending',
+} as const;
+
+export interface AjoMemberReviewCorrection {
+  id: string;
+  accountName: string;
+  phone: string;
+  groupId: string;
+  groupName: string;
+  recordType: AjoMemberReviewCorrectionRecordType;
+  recordId: string;
+  recordMemberName: string;
+  details: string;
+  status: AjoMemberReviewCorrectionStatus;
+  createdAt: string;
+}
+
+export interface AjoMemberAccount {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  groupCount: number;
+}
+
+export interface AjoMemberReview {
+  joinRequests: AjoMemberReviewApplication[];
+  correctionRequests: AjoMemberReviewCorrection[];
+  accounts: AjoMemberAccount[];
+}
+
+export interface AjoMemberPinResetIssueInput {
+  /**
+     * @minLength 4
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface AjoMemberPinResetIssue {
+  resetCode: string;
+  expiresAt: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -496,6 +825,9 @@ export const AjoCommandInputAction = {
   unlock_slot: 'unlock_slot',
   approve_firebase_link: 'approve_firebase_link',
   reject_firebase_link: 'reject_firebase_link',
+  approve_member_join_request: 'approve_member_join_request',
+  reject_member_join_request: 'reject_member_join_request',
+  review_member_correction: 'review_member_correction',
 } as const;
 
 export interface AjoCommandInput {
@@ -512,6 +844,9 @@ export interface AjoCommandInput {
   cycleId?: string;
   relatedId?: string;
   targetGroupId?: string;
+  memberApplicationId?: string;
+  memberCorrectionId?: string;
+  matchedMemberId?: string;
   /** @maxLength 2000 */
   reason?: string;
   /** @pattern ^[0-9]+$ */

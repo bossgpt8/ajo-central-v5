@@ -31,3 +31,4 @@ export * from "./ajo-fees";
 export * from "./ajo-audit";
 export * from "./ajo-commands";
 export * from "./ajo-settings";
+export * from "./ajo-member-portal";

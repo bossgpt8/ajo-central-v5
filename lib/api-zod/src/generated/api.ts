@@ -208,6 +208,245 @@ export const GetAjoWorkspaceResponse = zod.object({
 
 
 /**
+ * @summary Check whether a phone number already has a member account
+ */
+export const lookupMemberPhoneBodyPhoneMin = 7;
+export const lookupMemberPhoneBodyPhoneMax = 40;
+
+
+
+export const LookupMemberPhoneBody = zod.object({
+  "phone": zod.string().min(lookupMemberPhoneBodyPhoneMin).max(lookupMemberPhoneBodyPhoneMax)
+})
+
+export const LookupMemberPhoneResponse = zod.object({
+  "hasAccount": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Create a member account with a four-digit PIN
+ */
+export const registerMemberAccountBodyPhoneMin = 7;
+export const registerMemberAccountBodyPhoneMax = 40;
+
+export const registerMemberAccountBodyNameMax = 120;
+
+export const registerMemberAccountBodyEmailMax = 254;
+
+export const registerMemberAccountBodyPinRegExp = new RegExp('^[0-9]{4}$');
+export const registerMemberAccountBodyPinConfirmationRegExp = new RegExp('^[0-9]{4}$');
+
+
+export const RegisterMemberAccountBody = zod.object({
+  "phone": zod.string().min(registerMemberAccountBodyPhoneMin).max(registerMemberAccountBodyPhoneMax),
+  "name": zod.string().min(1).max(registerMemberAccountBodyNameMax),
+  "email": zod.string().max(registerMemberAccountBodyEmailMax).optional(),
+  "pin": zod.string().regex(registerMemberAccountBodyPinRegExp),
+  "pinConfirmation": zod.string().regex(registerMemberAccountBodyPinConfirmationRegExp)
+})
+
+export const RegisterMemberAccountResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Start a persistent member session
+ */
+export const loginMemberAccountBodyPhoneMin = 7;
+export const loginMemberAccountBodyPhoneMax = 40;
+
+export const loginMemberAccountBodyPinRegExp = new RegExp('^[0-9]{4}$');
+
+
+export const LoginMemberAccountBody = zod.object({
+  "phone": zod.string().min(loginMemberAccountBodyPhoneMin).max(loginMemberAccountBodyPhoneMax),
+  "pin": zod.string().regex(loginMemberAccountBodyPinRegExp)
+})
+
+export const LoginMemberAccountResponse = zod.object({
+  "account": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string()
+}),
+  "memberships": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "memberId": zod.string(),
+  "slot": zod.int()
+}))
+})
+
+
+/**
+ * @summary Revoke the current member session
+ */
+export const LogoutMemberAccountResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Replace a PIN using a single-use owner-issued reset code
+ */
+export const resetMemberPinBodyPhoneMin = 7;
+export const resetMemberPinBodyPhoneMax = 40;
+
+export const resetMemberPinBodyResetCodeMin = 20;
+export const resetMemberPinBodyResetCodeMax = 80;
+
+export const resetMemberPinBodyPinRegExp = new RegExp('^[0-9]{4}$');
+export const resetMemberPinBodyPinConfirmationRegExp = new RegExp('^[0-9]{4}$');
+
+
+export const ResetMemberPinBody = zod.object({
+  "phone": zod.string().min(resetMemberPinBodyPhoneMin).max(resetMemberPinBodyPhoneMax),
+  "resetCode": zod.string().min(resetMemberPinBodyResetCodeMin).max(resetMemberPinBodyResetCodeMax),
+  "pin": zod.string().regex(resetMemberPinBodyPinRegExp),
+  "pinConfirmation": zod.string().regex(resetMemberPinBodyPinConfirmationRegExp)
+})
+
+export const ResetMemberPinResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Current member account and approved group memberships
+ */
+export const GetMemberSessionResponse = zod.object({
+  "account": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string()
+}),
+  "memberships": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "memberId": zod.string(),
+  "slot": zod.int()
+}))
+})
+
+
+/**
+ * @summary Active groups and public roster details available to a signed-in member
+ */
+export const GetMemberCatalogResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "memberCount": zod.int(),
+  "members": zod.array(zod.object({
+  "name": zod.string(),
+  "slot": zod.int()
+})),
+  "requestStatus": zod.enum(['none', 'pending', 'approved', 'rejected'])
+}))
+})
+
+
+/**
+ * @summary Apply to join one active group
+ */
+export const createMemberJoinRequestBodyGroupIdMax = 120;
+
+
+
+export const CreateMemberJoinRequestBody = zod.object({
+  "groupId": zod.string().min(1).max(createMemberJoinRequestBodyGroupIdMax)
+})
+
+export const CreateMemberJoinRequestResponse = zod.object({
+  "requestId": zod.string(),
+  "status": zod.enum(['pending']),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Group roster and contribution records for an approved membership
+ */
+export const GetMemberGroupRecordsParams = zod.object({
+  "groupId": zod.coerce.string()
+})
+
+export const GetMemberGroupRecordsResponse = zod.object({
+  "group": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "contributionAmount": zod.string()
+}),
+  "members": zod.array(zod.object({
+  "memberId": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "slot": zod.int(),
+  "status": zod.string()
+})),
+  "contributions": zod.array(zod.object({
+  "id": zod.string(),
+  "memberId": zod.string(),
+  "memberName": zod.string(),
+  "dueDate": zod.string(),
+  "amount": zod.string(),
+  "paid": zod.string(),
+  "status": zod.enum(['paid', 'unpaid'])
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.string(),
+  "memberId": zod.string(),
+  "memberName": zod.string(),
+  "date": zod.string(),
+  "amount": zod.string(),
+  "kind": zod.string()
+})),
+  "correctionRequests": zod.array(zod.object({
+  "id": zod.string(),
+  "recordType": zod.enum(['contribution', 'receipt']),
+  "recordId": zod.string(),
+  "recordMemberName": zod.string(),
+  "details": zod.string(),
+  "status": zod.enum(['pending', 'acknowledged', 'declined']),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Ask the owner to review a visible contribution record
+ */
+export const createMemberCorrectionRequestBodyGroupIdMax = 120;
+
+export const createMemberCorrectionRequestBodyRecordIdMax = 120;
+
+export const createMemberCorrectionRequestBodyDetailsMin = 5;
+export const createMemberCorrectionRequestBodyDetailsMax = 1000;
+
+
+
+export const CreateMemberCorrectionRequestBody = zod.object({
+  "groupId": zod.string().min(1).max(createMemberCorrectionRequestBodyGroupIdMax),
+  "recordType": zod.enum(['contribution', 'receipt']),
+  "recordId": zod.string().min(1).max(createMemberCorrectionRequestBodyRecordIdMax),
+  "details": zod.string().min(createMemberCorrectionRequestBodyDetailsMin).max(createMemberCorrectionRequestBodyDetailsMax)
+})
+
+export const CreateMemberCorrectionRequestResponse = zod.object({
+  "requestId": zod.string(),
+  "status": zod.enum(['pending']),
+  "message": zod.string()
+})
+
+
+/**
  * @summary Pending verified Firebase account links for the owner
  */
 export const GetAjoIdentityLinksResponse = zod.object({
@@ -219,6 +458,73 @@ export const GetAjoIdentityLinksResponse = zod.object({
   "status": zod.enum(['invited', 'active', 'suspended']),
   "requestedAt": zod.coerce.date()
 }))
+})
+
+
+/**
+ * @summary Owner queue for member join and record-correction requests
+ */
+export const GetAjoMemberReviewResponse = zod.object({
+  "joinRequests": zod.array(zod.object({
+  "id": zod.string(),
+  "accountId": zod.string(),
+  "accountName": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "requestedAt": zod.coerce.date(),
+  "status": zod.enum(['pending']),
+  "matchingMembers": zod.array(zod.object({
+  "memberId": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "slot": zod.int(),
+  "status": zod.string()
+}))
+})),
+  "correctionRequests": zod.array(zod.object({
+  "id": zod.string(),
+  "accountName": zod.string(),
+  "phone": zod.string(),
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "recordType": zod.enum(['contribution', 'receipt']),
+  "recordId": zod.string(),
+  "recordMemberName": zod.string(),
+  "details": zod.string(),
+  "status": zod.enum(['pending']),
+  "createdAt": zod.coerce.date()
+})),
+  "accounts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "groupCount": zod.int()
+}))
+})
+
+
+/**
+ * @summary Issue a one-time PIN reset code after verifying a member
+ */
+export const IssueAjoMemberPinResetParams = zod.object({
+  "accountId": zod.coerce.string()
+})
+
+export const issueAjoMemberPinResetBodyReasonMin = 4;
+export const issueAjoMemberPinResetBodyReasonMax = 500;
+
+
+
+export const IssueAjoMemberPinResetBody = zod.object({
+  "reason": zod.string().min(issueAjoMemberPinResetBodyReasonMin).max(issueAjoMemberPinResetBodyReasonMax)
+})
+
+export const IssueAjoMemberPinResetResponse = zod.object({
+  "resetCode": zod.string(),
+  "expiresAt": zod.coerce.date()
 })
 
 
@@ -261,7 +567,7 @@ export const previewAjoCommandBodyMemberSlotMax = 366;
 
 
 export const PreviewAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link', 'approve_member_join_request', 'reject_member_join_request', 'review_member_correction']),
   "idempotencyKey": zod.string().min(previewAjoCommandBodyIdempotencyKeyMin).max(previewAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
@@ -270,6 +576,9 @@ export const PreviewAjoCommandBody = zod.object({
   "cycleId": zod.string().optional(),
   "relatedId": zod.string().optional(),
   "targetGroupId": zod.string().optional(),
+  "memberApplicationId": zod.string().optional(),
+  "memberCorrectionId": zod.string().optional(),
+  "matchedMemberId": zod.string().optional(),
   "reason": zod.string().max(previewAjoCommandBodyReasonMax).optional(),
   "amount": zod.string().regex(previewAjoCommandBodyAmountRegExp).optional(),
   "date": zod.string().optional(),
@@ -396,7 +705,7 @@ export const executeAjoCommandBodyMemberSlotMax = 366;
 
 
 export const ExecuteAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link', 'approve_member_join_request', 'reject_member_join_request', 'review_member_correction']),
   "idempotencyKey": zod.string().min(executeAjoCommandBodyIdempotencyKeyMin).max(executeAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
@@ -405,6 +714,9 @@ export const ExecuteAjoCommandBody = zod.object({
   "cycleId": zod.string().optional(),
   "relatedId": zod.string().optional(),
   "targetGroupId": zod.string().optional(),
+  "memberApplicationId": zod.string().optional(),
+  "memberCorrectionId": zod.string().optional(),
+  "matchedMemberId": zod.string().optional(),
   "reason": zod.string().max(executeAjoCommandBodyReasonMax).optional(),
   "amount": zod.string().regex(executeAjoCommandBodyAmountRegExp).optional(),
   "date": zod.string().optional(),

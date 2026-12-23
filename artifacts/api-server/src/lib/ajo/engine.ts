@@ -8,7 +8,7 @@ import { administrationCommand } from "./administration";
 import { workspace, initialise } from "./workspace";
 
 const groupActions = new Set(["create_group","update_group","delete_group","close_group","archive_group","reopen_group","pause_group","resume_group","start_cycle","change_amount","waive_debt","adjust_obligation"]);
-const memberActions = new Set(["add_member","bulk_add_members","update_member","assign_slot","suspend_member","reactivate_member","join_cycle","exit_member","transfer_member","unlock_slot","credit_settlement"]);
+const memberActions = new Set(["add_member","bulk_add_members","update_member","assign_slot","suspend_member","reactivate_member","join_cycle","exit_member","transfer_member","unlock_slot","credit_settlement","approve_member_join_request","reject_member_join_request","review_member_correction"]);
 export function fingerprint(command: Command) {
   const { previewId: _preview, acknowledgement: _ack, ...content } = command;
   // Parsed Zod objects always have a stable schema-defined property order.

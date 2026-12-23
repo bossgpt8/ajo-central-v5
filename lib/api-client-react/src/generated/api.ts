@@ -28,10 +28,27 @@ import type {
   AjoCommandInput,
   AjoCommandResult,
   AjoIdentityLinks,
+  AjoMemberPinResetIssue,
+  AjoMemberPinResetIssueInput,
+  AjoMemberReview,
   AjoPreview,
   AjoWorkspace,
   ExportAjoReportParams,
-  HealthStatus
+  HealthStatus,
+  MemberCatalog,
+  MemberCorrectionRequestInput,
+  MemberCorrectionRequestResult,
+  MemberGroupRecords,
+  MemberJoinRequestInput,
+  MemberJoinRequestResult,
+  MemberLoginInput,
+  MemberLoginResponse,
+  MemberMessage,
+  MemberPhoneInput,
+  MemberPhoneLookup,
+  MemberPinResetInput,
+  MemberRegistrationInput,
+  MemberSession
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -264,6 +281,911 @@ export function useGetAjoWorkspace<TData = Awaited<ReturnType<typeof getAjoWorks
 
 
 
+export const getLookupMemberPhoneUrl = () => {
+
+
+
+
+  return `/api/member/auth/lookup`
+}
+
+/**
+ * @summary Check whether a phone number already has a member account
+ */
+export const lookupMemberPhone = async (memberPhoneInput: MemberPhoneInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberPhoneLookup> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberPhoneLookup>(getLookupMemberPhoneUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberPhoneInput)
+  }
+);}
+
+
+
+
+
+export const getLookupMemberPhoneMutationKey = () => ['lookupMemberPhone'] as const;
+
+export const getLookupMemberPhoneMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupMemberPhone>>, TError,LookupMemberPhoneMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupMemberPhone>>, TError,LookupMemberPhoneMutationVariables, TContext> => {
+
+const mutationKey = getLookupMemberPhoneMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupMemberPhone>>, LookupMemberPhoneMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookupMemberPhone(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupMemberPhoneMutationResult = NonNullable<Awaited<ReturnType<typeof lookupMemberPhone>>>
+    export type LookupMemberPhoneMutationBody = BodyType<MemberPhoneInput>
+    export type LookupMemberPhoneMutationError = ErrorType<unknown>
+    export type LookupMemberPhoneMutationVariables = {data: BodyType<MemberPhoneInput>}
+
+    /**
+ * @summary Check whether a phone number already has a member account
+ */
+export const useLookupMemberPhone = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupMemberPhone>>, TError,LookupMemberPhoneMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof lookupMemberPhone>>,
+        TError,
+        LookupMemberPhoneMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookupMemberPhoneMutationOptions(options), queryClient);
+    }
+
+export const getRegisterMemberAccountUrl = () => {
+
+
+
+
+  return `/api/member/auth/register`
+}
+
+/**
+ * @summary Create a member account with a four-digit PIN
+ */
+export const registerMemberAccount = async (memberRegistrationInput: MemberRegistrationInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberMessage>(getRegisterMemberAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberRegistrationInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterMemberAccountMutationKey = () => ['registerMemberAccount'] as const;
+
+export const getRegisterMemberAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMemberAccount>>, TError,RegisterMemberAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerMemberAccount>>, TError,RegisterMemberAccountMutationVariables, TContext> => {
+
+const mutationKey = getRegisterMemberAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerMemberAccount>>, RegisterMemberAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerMemberAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMemberAccountMutationResult = NonNullable<Awaited<ReturnType<typeof registerMemberAccount>>>
+    export type RegisterMemberAccountMutationBody = BodyType<MemberRegistrationInput>
+    export type RegisterMemberAccountMutationError = ErrorType<unknown>
+    export type RegisterMemberAccountMutationVariables = {data: BodyType<MemberRegistrationInput>}
+
+    /**
+ * @summary Create a member account with a four-digit PIN
+ */
+export const useRegisterMemberAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMemberAccount>>, TError,RegisterMemberAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerMemberAccount>>,
+        TError,
+        RegisterMemberAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterMemberAccountMutationOptions(options), queryClient);
+    }
+
+export const getLoginMemberAccountUrl = () => {
+
+
+
+
+  return `/api/member/auth/login`
+}
+
+/**
+ * @summary Start a persistent member session
+ */
+export const loginMemberAccount = async (memberLoginInput: MemberLoginInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberLoginResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberLoginResponse>(getLoginMemberAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberLoginInput)
+  }
+);}
+
+
+
+
+
+export const getLoginMemberAccountMutationKey = () => ['loginMemberAccount'] as const;
+
+export const getLoginMemberAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginMemberAccount>>, TError,LoginMemberAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginMemberAccount>>, TError,LoginMemberAccountMutationVariables, TContext> => {
+
+const mutationKey = getLoginMemberAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginMemberAccount>>, LoginMemberAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginMemberAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMemberAccountMutationResult = NonNullable<Awaited<ReturnType<typeof loginMemberAccount>>>
+    export type LoginMemberAccountMutationBody = BodyType<MemberLoginInput>
+    export type LoginMemberAccountMutationError = ErrorType<unknown>
+    export type LoginMemberAccountMutationVariables = {data: BodyType<MemberLoginInput>}
+
+    /**
+ * @summary Start a persistent member session
+ */
+export const useLoginMemberAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginMemberAccount>>, TError,LoginMemberAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginMemberAccount>>,
+        TError,
+        LoginMemberAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginMemberAccountMutationOptions(options), queryClient);
+    }
+
+export const getLogoutMemberAccountUrl = () => {
+
+
+
+
+  return `/api/member/auth/logout`
+}
+
+/**
+ * @summary Revoke the current member session
+ */
+export const logoutMemberAccount = async ( options?: Parameters<typeof customFetch>[1]): Promise<MemberMessage> => {
+
+  return customFetch<MemberMessage>(getLogoutMemberAccountUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getLogoutMemberAccountMutationKey = () => ['logoutMemberAccount'] as const;
+
+export const getLogoutMemberAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutMemberAccount>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logoutMemberAccount>>, TError,void, TContext> => {
+
+const mutationKey = getLogoutMemberAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logoutMemberAccount>>, void> = () => {
+
+
+          return  logoutMemberAccount(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMemberAccountMutationResult = NonNullable<Awaited<ReturnType<typeof logoutMemberAccount>>>
+
+    export type LogoutMemberAccountMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Revoke the current member session
+ */
+export const useLogoutMemberAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutMemberAccount>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logoutMemberAccount>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutMemberAccountMutationOptions(options), queryClient);
+    }
+
+export const getResetMemberPinUrl = () => {
+
+
+
+
+  return `/api/member/auth/pin-reset`
+}
+
+/**
+ * @summary Replace a PIN using a single-use owner-issued reset code
+ */
+export const resetMemberPin = async (memberPinResetInput: MemberPinResetInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberMessage>(getResetMemberPinUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberPinResetInput)
+  }
+);}
+
+
+
+
+
+export const getResetMemberPinMutationKey = () => ['resetMemberPin'] as const;
+
+export const getResetMemberPinMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetMemberPin>>, TError,ResetMemberPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetMemberPin>>, TError,ResetMemberPinMutationVariables, TContext> => {
+
+const mutationKey = getResetMemberPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetMemberPin>>, ResetMemberPinMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  resetMemberPin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetMemberPinMutationResult = NonNullable<Awaited<ReturnType<typeof resetMemberPin>>>
+    export type ResetMemberPinMutationBody = BodyType<MemberPinResetInput>
+    export type ResetMemberPinMutationError = ErrorType<unknown>
+    export type ResetMemberPinMutationVariables = {data: BodyType<MemberPinResetInput>}
+
+    /**
+ * @summary Replace a PIN using a single-use owner-issued reset code
+ */
+export const useResetMemberPin = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetMemberPin>>, TError,ResetMemberPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetMemberPin>>,
+        TError,
+        ResetMemberPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetMemberPinMutationOptions(options), queryClient);
+    }
+
+export const getGetMemberSessionUrl = () => {
+
+
+
+
+  return `/api/member/auth/session`
+}
+
+/**
+ * @summary Current member account and approved group memberships
+ */
+export const getMemberSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<MemberSession> => {
+
+  return customFetch<MemberSession>(getGetMemberSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemberSessionQueryKey = () => {
+    return [
+    `/api/member/auth/session`
+    ] as const;
+    }
+
+
+export const getGetMemberSessionQueryOptions = <TData = Awaited<ReturnType<typeof getMemberSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemberSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberSession>>> = ({ signal }) => getMemberSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemberSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberSession>>>
+export type GetMemberSessionQueryError = ErrorType<unknown>
+
+
+export function useGetMemberSession<TData = Awaited<ReturnType<typeof getMemberSession>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberSession>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberSession<TData = Awaited<ReturnType<typeof getMemberSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberSession>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberSession<TData = Awaited<ReturnType<typeof getMemberSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Current member account and approved group memberships
+ */
+
+export function useGetMemberSession<TData = Awaited<ReturnType<typeof getMemberSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemberSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMemberCatalogUrl = () => {
+
+
+
+
+  return `/api/member/catalog`
+}
+
+/**
+ * @summary Active groups and public roster details available to a signed-in member
+ */
+export const getMemberCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<MemberCatalog> => {
+
+  return customFetch<MemberCatalog>(getGetMemberCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemberCatalogQueryKey = () => {
+    return [
+    `/api/member/catalog`
+    ] as const;
+    }
+
+
+export const getGetMemberCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getMemberCatalog>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemberCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberCatalog>>> = ({ signal }) => getMemberCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemberCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberCatalog>>>
+export type GetMemberCatalogQueryError = ErrorType<unknown>
+
+
+export function useGetMemberCatalog<TData = Awaited<ReturnType<typeof getMemberCatalog>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberCatalog<TData = Awaited<ReturnType<typeof getMemberCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberCatalog<TData = Awaited<ReturnType<typeof getMemberCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Active groups and public roster details available to a signed-in member
+ */
+
+export function useGetMemberCatalog<TData = Awaited<ReturnType<typeof getMemberCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemberCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMemberJoinRequestUrl = () => {
+
+
+
+
+  return `/api/member/join-requests`
+}
+
+/**
+ * @summary Apply to join one active group
+ */
+export const createMemberJoinRequest = async (memberJoinRequestInput: MemberJoinRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberJoinRequestResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberJoinRequestResult>(getCreateMemberJoinRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberJoinRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMemberJoinRequestMutationKey = () => ['createMemberJoinRequest'] as const;
+
+export const getCreateMemberJoinRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMemberJoinRequest>>, TError,CreateMemberJoinRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMemberJoinRequest>>, TError,CreateMemberJoinRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateMemberJoinRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMemberJoinRequest>>, CreateMemberJoinRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMemberJoinRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMemberJoinRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createMemberJoinRequest>>>
+    export type CreateMemberJoinRequestMutationBody = BodyType<MemberJoinRequestInput>
+    export type CreateMemberJoinRequestMutationError = ErrorType<unknown>
+    export type CreateMemberJoinRequestMutationVariables = {data: BodyType<MemberJoinRequestInput>}
+
+    /**
+ * @summary Apply to join one active group
+ */
+export const useCreateMemberJoinRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMemberJoinRequest>>, TError,CreateMemberJoinRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMemberJoinRequest>>,
+        TError,
+        CreateMemberJoinRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMemberJoinRequestMutationOptions(options), queryClient);
+    }
+
+export const getGetMemberGroupRecordsUrl = (groupId: string,) => {
+
+
+
+
+  return `/api/member/groups/${groupId}`
+}
+
+/**
+ * @summary Group roster and contribution records for an approved membership
+ */
+export const getMemberGroupRecords = async (groupId: string, options?: Parameters<typeof customFetch>[1]): Promise<MemberGroupRecords> => {
+
+  return customFetch<MemberGroupRecords>(getGetMemberGroupRecordsUrl(groupId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemberGroupRecordsQueryKey = (groupId: string,) => {
+    return [
+    `/api/member/groups/${groupId}`
+    ] as const;
+    }
+
+
+export const getGetMemberGroupRecordsQueryOptions = <TData = Awaited<ReturnType<typeof getMemberGroupRecords>>, TError = ErrorType<unknown>>(groupId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemberGroupRecordsQueryKey(groupId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberGroupRecords>>> = ({ signal }) => getMemberGroupRecords(groupId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemberGroupRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberGroupRecords>>>
+export type GetMemberGroupRecordsQueryError = ErrorType<unknown>
+
+
+export function useGetMemberGroupRecords<TData = Awaited<ReturnType<typeof getMemberGroupRecords>>, TError = ErrorType<unknown>>(
+ groupId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberGroupRecords>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberGroupRecords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberGroupRecords<TData = Awaited<ReturnType<typeof getMemberGroupRecords>>, TError = ErrorType<unknown>>(
+ groupId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemberGroupRecords>>,
+          TError,
+          Awaited<ReturnType<typeof getMemberGroupRecords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMemberGroupRecords<TData = Awaited<ReturnType<typeof getMemberGroupRecords>>, TError = ErrorType<unknown>>(
+ groupId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Group roster and contribution records for an approved membership
+ */
+
+export function useGetMemberGroupRecords<TData = Awaited<ReturnType<typeof getMemberGroupRecords>>, TError = ErrorType<unknown>>(
+ groupId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberGroupRecords>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemberGroupRecordsQueryOptions(groupId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMemberCorrectionRequestUrl = () => {
+
+
+
+
+  return `/api/member/correction-requests`
+}
+
+/**
+ * @summary Ask the owner to review a visible contribution record
+ */
+export const createMemberCorrectionRequest = async (memberCorrectionRequestInput: MemberCorrectionRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<MemberCorrectionRequestResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MemberCorrectionRequestResult>(getCreateMemberCorrectionRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberCorrectionRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMemberCorrectionRequestMutationKey = () => ['createMemberCorrectionRequest'] as const;
+
+export const getCreateMemberCorrectionRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMemberCorrectionRequest>>, TError,CreateMemberCorrectionRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMemberCorrectionRequest>>, TError,CreateMemberCorrectionRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateMemberCorrectionRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMemberCorrectionRequest>>, CreateMemberCorrectionRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMemberCorrectionRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMemberCorrectionRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createMemberCorrectionRequest>>>
+    export type CreateMemberCorrectionRequestMutationBody = BodyType<MemberCorrectionRequestInput>
+    export type CreateMemberCorrectionRequestMutationError = ErrorType<unknown>
+    export type CreateMemberCorrectionRequestMutationVariables = {data: BodyType<MemberCorrectionRequestInput>}
+
+    /**
+ * @summary Ask the owner to review a visible contribution record
+ */
+export const useCreateMemberCorrectionRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMemberCorrectionRequest>>, TError,CreateMemberCorrectionRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMemberCorrectionRequest>>,
+        TError,
+        CreateMemberCorrectionRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMemberCorrectionRequestMutationOptions(options), queryClient);
+    }
+
 export const getGetAjoIdentityLinksUrl = () => {
 
 
@@ -364,6 +1286,196 @@ export function useGetAjoIdentityLinks<TData = Awaited<ReturnType<typeof getAjoI
 
 
 
+
+export const getGetAjoMemberReviewUrl = () => {
+
+
+
+
+  return `/api/ajo/member-review`
+}
+
+/**
+ * @summary Owner queue for member join and record-correction requests
+ */
+export const getAjoMemberReview = async ( options?: Parameters<typeof customFetch>[1]): Promise<AjoMemberReview> => {
+
+  return customFetch<AjoMemberReview>(getGetAjoMemberReviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAjoMemberReviewQueryKey = () => {
+    return [
+    `/api/ajo/member-review`
+    ] as const;
+    }
+
+
+export const getGetAjoMemberReviewQueryOptions = <TData = Awaited<ReturnType<typeof getAjoMemberReview>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAjoMemberReviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAjoMemberReview>>> = ({ signal }) => getAjoMemberReview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAjoMemberReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAjoMemberReview>>>
+export type GetAjoMemberReviewQueryError = ErrorType<unknown>
+
+
+export function useGetAjoMemberReview<TData = Awaited<ReturnType<typeof getAjoMemberReview>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAjoMemberReview>>,
+          TError,
+          Awaited<ReturnType<typeof getAjoMemberReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAjoMemberReview<TData = Awaited<ReturnType<typeof getAjoMemberReview>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAjoMemberReview>>,
+          TError,
+          Awaited<ReturnType<typeof getAjoMemberReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAjoMemberReview<TData = Awaited<ReturnType<typeof getAjoMemberReview>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Owner queue for member join and record-correction requests
+ */
+
+export function useGetAjoMemberReview<TData = Awaited<ReturnType<typeof getAjoMemberReview>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAjoMemberReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAjoMemberReviewQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getIssueAjoMemberPinResetUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/ajo/member-accounts/${accountId}/pin-reset`
+}
+
+/**
+ * @summary Issue a one-time PIN reset code after verifying a member
+ */
+export const issueAjoMemberPinReset = async (accountId: string,
+    ajoMemberPinResetIssueInput: AjoMemberPinResetIssueInput, options?: Parameters<typeof customFetch>[1]): Promise<AjoMemberPinResetIssue> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AjoMemberPinResetIssue>(getIssueAjoMemberPinResetUrl(accountId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(ajoMemberPinResetIssueInput)
+  }
+);}
+
+
+
+
+
+export const getIssueAjoMemberPinResetMutationKey = () => ['issueAjoMemberPinReset'] as const;
+
+export const getIssueAjoMemberPinResetMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueAjoMemberPinReset>>, TError,IssueAjoMemberPinResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof issueAjoMemberPinReset>>, TError,IssueAjoMemberPinResetMutationVariables, TContext> => {
+
+const mutationKey = getIssueAjoMemberPinResetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issueAjoMemberPinReset>>, IssueAjoMemberPinResetMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  issueAjoMemberPinReset(accountId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IssueAjoMemberPinResetMutationResult = NonNullable<Awaited<ReturnType<typeof issueAjoMemberPinReset>>>
+    export type IssueAjoMemberPinResetMutationBody = BodyType<AjoMemberPinResetIssueInput>
+    export type IssueAjoMemberPinResetMutationError = ErrorType<unknown>
+    export type IssueAjoMemberPinResetMutationVariables = {accountId: string;data: BodyType<AjoMemberPinResetIssueInput>}
+
+    /**
+ * @summary Issue a one-time PIN reset code after verifying a member
+ */
+export const useIssueAjoMemberPinReset = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueAjoMemberPinReset>>, TError,IssueAjoMemberPinResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof issueAjoMemberPinReset>>,
+        TError,
+        IssueAjoMemberPinResetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIssueAjoMemberPinResetMutationOptions(options), queryClient);
+    }
 
 export const getPreviewAjoCommandUrl = () => {
 
