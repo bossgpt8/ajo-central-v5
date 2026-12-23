@@ -283,11 +283,14 @@ function App() {
     setPrioritizedIssue('load');
   }, [setPrioritizedIssue]);
 
-  const showConnectionScreen = !serviceUrl || online === false || issue !== null;
-  const showLoadingScreen = !showConnectionScreen && (loading || !webReady);
+  const browserPreview = Platform.OS === 'web';
+  const showConnectionScreen = browserPreview || !serviceUrl || online === false || issue !== null;
+  const showLoadingScreen = !browserPreview && !showConnectionScreen && (loading || !webReady);
   const isSaveUnconfirmed = issue === 'save';
   const isRecordsUnavailable = issue === 'records';
-  const issueHeading = isSaveUnconfirmed
+  const issueHeading = browserPreview
+    ? 'Open your savings book on Android'
+    : isSaveUnconfirmed
     ? 'We couldn’t confirm that update'
     : isRecordsUnavailable
       ? 'We couldn’t confirm your latest records'
@@ -298,7 +301,9 @@ function App() {
           : issue === 'offline' && online
             ? 'Connection restored'
             : 'No internet connection';
-  const issueCopy = isSaveUnconfirmed
+  const issueCopy = browserPreview
+    ? 'Install the Android app on your phone to sign in and open your AJO CENTRAL savings book.'
+    : isSaveUnconfirmed
     ? 'The connection ended before AJO CENTRAL confirmed whether the update was saved. Don’t enter it again yet. Reconnect and check the latest group activity first.'
     : isRecordsUnavailable
       ? 'The latest group records could not be confirmed. Reconnect and check them before making another entry.'
@@ -309,11 +314,13 @@ function App() {
           : issue === 'offline' && online
             ? 'Check the latest group records before entering anything again.'
             : 'Please check your Wi-Fi or mobile data, then try again.';
-  const actionLabel = isSaveUnconfirmed || isRecordsUnavailable || (issue === 'offline' && opened)
+  const actionLabel = browserPreview
+    ? ''
+    : isSaveUnconfirmed || isRecordsUnavailable || (issue === 'offline' && opened)
     ? 'Check latest records'
     : 'Try again';
 
-  const content = opened && serviceUrl ? (
+  const content = Platform.OS !== 'web' && opened && serviceUrl ? (
     <AppWebView
       ref={webViewRef}
       source={{ uri: targetUrl }}
@@ -367,13 +374,14 @@ function App() {
           title={issueHeading}
           description={issueCopy}
           buttonLabel={actionLabel}
-          busy={loading && online === true}
+          busy={!browserPreview && loading && online === true}
           buttonDisabled={issue === 'configuration'}
           helpExpanded={helpExpanded}
           onToggleHelp={() => setHelpExpanded((current) => !current)}
           onRetry={() => void handleRetry()}
           statusMessage={statusMessage}
           showReconnectStatus={online === true && issue !== 'configuration'}
+          previewMode={browserPreview}
         />
       )}
     </SafeAreaView>
@@ -393,6 +401,7 @@ function ConnectionScreen({
   onRetry,
   statusMessage,
   showReconnectStatus,
+  previewMode,
 }: {
   colors: ReturnType<typeof useColors>;
   styles: ReturnType<typeof makeStyles>;
@@ -406,6 +415,7 @@ function ConnectionScreen({
   onRetry: () => void;
   statusMessage: string;
   showReconnectStatus?: boolean;
+  previewMode?: boolean;
 }) {
   const isLoadingScreen = busy && !buttonLabel;
   return (
@@ -426,9 +436,9 @@ function ConnectionScreen({
 
         <View style={styles.mainCard}>
           <View style={styles.statusRow}>
-            <View style={[styles.statusDot, showReconnectStatus && styles.statusDotOnline]} />
+            <View style={[styles.statusDot, (showReconnectStatus || previewMode) && styles.statusDotOnline]} />
             <Text style={styles.statusLabel}>
-              {showReconnectStatus ? 'CONNECTION RESTORED' : isLoadingScreen ? 'SECURE CONNECTION' : 'CONNECTION STATUS'}
+              {previewMode ? 'ANDROID APP PREVIEW' : showReconnectStatus ? 'CONNECTION RESTORED' : isLoadingScreen ? 'SECURE CONNECTION' : 'CONNECTION STATUS'}
             </Text>
           </View>
           <View style={styles.signalIcon}>
@@ -436,7 +446,7 @@ function ConnectionScreen({
               <ActivityIndicator size="large" color={colors.primary} />
             ) : (
               <Ionicons
-                name={showReconnectStatus ? 'cloud-done-outline' : 'cloud-offline-outline'}
+                name={previewMode ? 'phone-portrait-outline' : showReconnectStatus ? 'cloud-done-outline' : 'cloud-offline-outline'}
                 size={36}
                 color={colors.primary}
               />
@@ -519,7 +529,7 @@ function ConnectionScreen({
 
         <View style={styles.footer}>
           <Ionicons name="checkmark-circle-outline" size={17} color={colors.mutedForeground} />
-          <Text style={styles.footerText}>Your signed-in account and group permissions stay in place.</Text>
+          <Text style={styles.footerText}>{previewMode ? 'The installed app keeps your sign-in and group access checks.' : 'Your signed-in account and group permissions stay in place.'}</Text>
         </View>
       </ScrollView>
     </View>
