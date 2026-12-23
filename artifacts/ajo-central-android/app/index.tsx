@@ -380,7 +380,7 @@ function App() {
           onToggleHelp={() => setHelpExpanded((current) => !current)}
           onRetry={() => void handleRetry()}
           statusMessage={statusMessage}
-          showReconnectStatus={online === true && issue !== 'configuration'}
+          showReconnectStatus={online === true && issue === 'offline'}
           previewMode={browserPreview}
         />
       )}
