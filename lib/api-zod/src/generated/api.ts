@@ -231,6 +231,16 @@ export const previewAjoCommandBodyIdempotencyKeyMax = 120;
 export const previewAjoCommandBodyReasonMax = 2000;
 
 export const previewAjoCommandBodyAmountRegExp = new RegExp('^[0-9]+$');
+export const previewAjoCommandBodyMembersItemNameMax = 120;
+
+export const previewAjoCommandBodyMembersItemPhoneMax = 40;
+
+export const previewAjoCommandBodyMembersItemNotesMax = 2000;
+
+export const previewAjoCommandBodyMembersItemSlotMax = 366;
+
+export const previewAjoCommandBodyMembersMax = 200;
+
 export const previewAjoCommandBodyGroupNameMax = 120;
 
 export const previewAjoCommandBodyGroupDescriptionMax = 2000;
@@ -251,7 +261,7 @@ export const previewAjoCommandBodyMemberSlotMax = 366;
 
 
 export const PreviewAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
   "idempotencyKey": zod.string().min(previewAjoCommandBodyIdempotencyKeyMin).max(previewAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
@@ -275,6 +285,12 @@ export const PreviewAjoCommandBody = zod.object({
   "memberId": zod.string(),
   "amount": zod.string()
 })).optional(),
+  "members": zod.array(zod.object({
+  "name": zod.string().min(1).max(previewAjoCommandBodyMembersItemNameMax),
+  "phone": zod.string().max(previewAjoCommandBodyMembersItemPhoneMax),
+  "notes": zod.string().max(previewAjoCommandBodyMembersItemNotesMax),
+  "slot": zod.int().min(1).max(previewAjoCommandBodyMembersItemSlotMax)
+})).min(1).max(previewAjoCommandBodyMembersMax).optional(),
   "feePeriods": zod.array(zod.string()).optional(),
   "feeOverride": zod.string().optional(),
   "group": zod.object({
@@ -349,6 +365,16 @@ export const executeAjoCommandBodyIdempotencyKeyMax = 120;
 export const executeAjoCommandBodyReasonMax = 2000;
 
 export const executeAjoCommandBodyAmountRegExp = new RegExp('^[0-9]+$');
+export const executeAjoCommandBodyMembersItemNameMax = 120;
+
+export const executeAjoCommandBodyMembersItemPhoneMax = 40;
+
+export const executeAjoCommandBodyMembersItemNotesMax = 2000;
+
+export const executeAjoCommandBodyMembersItemSlotMax = 366;
+
+export const executeAjoCommandBodyMembersMax = 200;
+
 export const executeAjoCommandBodyGroupNameMax = 120;
 
 export const executeAjoCommandBodyGroupDescriptionMax = 2000;
@@ -369,7 +395,7 @@ export const executeAjoCommandBodyMemberSlotMax = 366;
 
 
 export const ExecuteAjoCommandBody = zod.object({
-  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
+  "action": zod.enum(['create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group', 'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member', 'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member', 'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation', 'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout', 'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'invite_staff', 'update_staff', 'save_settings', 'unlock_slot', 'approve_firebase_link', 'reject_firebase_link']),
   "idempotencyKey": zod.string().min(executeAjoCommandBodyIdempotencyKeyMin).max(executeAjoCommandBodyIdempotencyKeyMax),
   "previewId": zod.string().optional(),
   "groupId": zod.string().optional(),
@@ -393,6 +419,12 @@ export const ExecuteAjoCommandBody = zod.object({
   "memberId": zod.string(),
   "amount": zod.string()
 })).optional(),
+  "members": zod.array(zod.object({
+  "name": zod.string().min(1).max(executeAjoCommandBodyMembersItemNameMax),
+  "phone": zod.string().max(executeAjoCommandBodyMembersItemPhoneMax),
+  "notes": zod.string().max(executeAjoCommandBodyMembersItemNotesMax),
+  "slot": zod.int().min(1).max(executeAjoCommandBodyMembersItemSlotMax)
+})).min(1).max(executeAjoCommandBodyMembersMax).optional(),
   "feePeriods": zod.array(zod.string()).optional(),
   "feeOverride": zod.string().optional(),
   "group": zod.object({

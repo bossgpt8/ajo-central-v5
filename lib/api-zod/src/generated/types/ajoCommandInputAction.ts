@@ -20,6 +20,7 @@ export const AjoCommandInputAction = {
   resume_group: 'resume_group',
   start_cycle: 'start_cycle',
   add_member: 'add_member',
+  bulk_add_members: 'bulk_add_members',
   update_member: 'update_member',
   assign_slot: 'assign_slot',
   suspend_member: 'suspend_member',

@@ -8,6 +8,7 @@
 
 export * from './ajoActivity';
 export * from './ajoAllocation';
+export * from './ajoBulkMemberInput';
 export * from './ajoCommandInput';
 export * from './ajoCommandInputAction';
 export * from './ajoCommandResult';

@@ -8,7 +8,7 @@ import { administrationCommand } from "./administration";
 import { workspace, initialise } from "./workspace";
 
 const groupActions = new Set(["create_group","update_group","delete_group","close_group","archive_group","reopen_group","pause_group","resume_group","start_cycle","change_amount","waive_debt","adjust_obligation"]);
-const memberActions = new Set(["add_member","update_member","assign_slot","suspend_member","reactivate_member","join_cycle","exit_member","transfer_member","unlock_slot","credit_settlement"]);
+const memberActions = new Set(["add_member","bulk_add_members","update_member","assign_slot","suspend_member","reactivate_member","join_cycle","exit_member","transfer_member","unlock_slot","credit_settlement"]);
 export function fingerprint(command: Command) {
   const { previewId: _preview, acknowledgement: _ack, ...content } = command;
   // Parsed Zod objects always have a stable schema-defined property order.
@@ -45,9 +45,12 @@ export async function command(c: Client, originalUser: User, cmd: Command, previ
     ensure(review && review.fingerprint === digest && review.revision === state.revision && review.expires_at > new Date(), "The preview is stale, expired or does not match. Review again before confirming.", 409);
   }
   const before = await workspace(c, user);
+  const groupName = before.groups.find(group => group.id === cmd.groupId)?.name;
+  const summary = cmd.action === "bulk_add_members"
+    ? `add ${cmd.members?.length ?? 0} people to ${groupName ?? "the group"}`
+    : cmd.action.replaceAll("_", " ");
   await c.query("SAVEPOINT ajo_effect");
   const result = await dispatch(c, user, { ...cmd, acknowledgement: true });
-  const summary = cmd.action.replaceAll("_", " ");
   if (preview) {
     await c.query("ROLLBACK TO SAVEPOINT ajo_effect");
     const id = randomUUID(), expiresAt = new Date(Date.now() + 10 * 60_000);
@@ -66,7 +69,10 @@ export async function command(c: Client, originalUser: User, cmd: Command, previ
   });
   await c.query("INSERT INTO ajo_audit (id,group_id,actor_id,action,reason,before,after) VALUES ($1,$2,$3,$4,$5,$6,$7)",
     [randomUUID(), cmd.groupId ?? (cmd.action === "create_group" ? result.id : ""), user.id, cmd.action, cmd.reason ?? "", JSON.stringify(relevant(before)), JSON.stringify({ ...relevant(after), effects: result.effects })]);
-  const response = { id: result.id, message: `${summary[0]!.toUpperCase()}${summary.slice(1)} saved.` };
+  const message = cmd.action === "bulk_add_members"
+    ? `${cmd.members?.length ?? 0} people added to ${groupName ?? "the group"}.`
+    : `${summary[0]!.toUpperCase()}${summary.slice(1)} saved.`;
+  const response = { id: result.id, message };
   await c.query("INSERT INTO ajo_commands (id,actor_id,fingerprint,result) VALUES ($1,$2,$3,$4)", [key, user.id, digest, response]);
   return response;
 }

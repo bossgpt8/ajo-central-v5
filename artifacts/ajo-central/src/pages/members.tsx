@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearch } from 'wouter';
-import { ArrowRightLeft, Ban, CircleCheck, DoorOpen, HandCoins, Pencil, Plus, Receipt, Scale, UserPlus, Wallet } from 'lucide-react';
+import { ArrowRightLeft, Ban, CircleCheck, DoorOpen, HandCoins, Pencil, Plus, Receipt, Scale, UserPlus, Users, Wallet, X } from 'lucide-react';
 import type { AjoMember } from '@workspace/api-client-react';
 import { useLookups, useWs } from '@/lib/ws';
 import { can, isOwner } from '@/lib/access';
 import { big, formatDate, formatKobo, humanize, nairaToKobo } from '@/lib/money';
-import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status, entitlementStatus, obligationStatus, requireReason } from '@/components/ajo';
+import { useCommand } from '@/components/command';
+import { ActionForm, Empty, Field, Modal, PageHead, ReasonField, SectionHead, Status, entitlementStatus, obligationStatus, requireReason } from '@/components/ajo';
 
 export function memberTone(status: string) {
   return status === 'active' ? { kind: 'good' as const, label: 'Active' } : status === 'suspended' ? { kind: 'warn' as const, label: 'Suspended' } : { kind: 'neutral' as const, label: 'Exited' };
@@ -53,6 +54,181 @@ function MemberForm({ member, defaultGroup, onClose }: { member?: AjoMember; def
   );
 }
 
+type BulkMemberRow = { id: number; name: string; phone: string; slot: string };
+const MAX_BULK_MEMBERS = 200;
+
+function splitPastedCells(line: string): string[] {
+  if (line.includes('\t')) return line.split('\t').map((cell) => cell.trim());
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (quoted && line[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (char === ',' && !quoted) {
+      cells.push(cell.trim());
+      cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function parsePastedMembers(text: string): { name: string; phone: string; slot: string }[] {
+  const matrix = text.split(/\r?\n/).filter((line) => line.trim()).map(splitPastedCells);
+  const firstRow = matrix[0]?.map((cell) => cell.toLowerCase()) ?? [];
+  if (firstRow.some((cell) => /^(full )?name$/.test(cell)) && firstRow.some((cell) => /phone|number|collection/.test(cell))) matrix.shift();
+  return matrix.map((cells) => ({ name: cells[0] ?? '', phone: cells[1] ?? '', slot: cells[2] ?? '' }));
+}
+
+function validateBulkRows(rows: BulkMemberRow[]): Record<number, string> {
+  const errors: Record<number, string> = {};
+  for (const [index, row] of rows.entries()) {
+    const problems: string[] = [];
+    const name = row.name.trim();
+    const phone = row.phone.trim();
+    const slot = Number(row.slot);
+    if (!name) problems.push('Enter this person’s name.');
+    else if (name.length > 120) problems.push('Name must be 120 characters or fewer.');
+    if (phone.length > 40) problems.push('Phone number must be 40 characters or fewer.');
+    if (!row.slot.trim() || !Number.isInteger(slot) || slot < 1 || slot > 366) problems.push('Choose a collection number from 1 to 366.');
+    if (problems.length) errors[row.id] = `Person ${index + 1}: ${problems.join(' ')}`;
+  }
+  return errors;
+}
+
+function BulkMemberForm({ defaultGroup, onClose }: { defaultGroup?: string; onClose: () => void }) {
+  const ws = useWs();
+  const run = useCommand();
+  const groups = ws.groups.filter((g) => g.status !== 'closed' && g.status !== 'archived' && can(ws.user, 'manage_members', g.id));
+  const nextRowId = useRef(2);
+  const [groupId, setGroupId] = useState(() => groups.some((group) => group.id === defaultGroup) ? defaultGroup ?? '' : '');
+  const [rows, setRows] = useState<BulkMemberRow[]>([{ id: 1, name: '', phone: '', slot: '' }]);
+  const [paste, setPaste] = useState('');
+  const [pasteError, setPasteError] = useState('');
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
+  const [groupError, setGroupError] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const blankRow = (): BulkMemberRow => ({ id: nextRowId.current++, name: '', phone: '', slot: '' });
+  const updateRow = (id: number, key: 'name' | 'phone' | 'slot', value: string) => {
+    const updated = rows.map((row) => row.id === id ? { ...row, [key]: value } : row);
+    setRows(updated);
+    if (showErrors) setRowErrors(validateBulkRows(updated));
+  };
+  const addPastedRows = () => {
+    const parsed = parsePastedMembers(paste);
+    if (!parsed.length) { setPasteError('Paste at least one row with a name, phone number and collection number.'); return; }
+    const hasEnteredRows = rows.some((row) => row.name.trim() || row.phone.trim() || row.slot.trim());
+    const keptRows = hasEnteredRows ? rows : [];
+    if (keptRows.length + parsed.length > MAX_BULK_MEMBERS) {
+      setPasteError(`You can add up to ${MAX_BULK_MEMBERS} people at a time.`);
+      return;
+    }
+    const pastedRows = parsed.map((row) => ({ id: nextRowId.current++, ...row }));
+    setRows([...keptRows, ...pastedRows]);
+    setPaste('');
+    setPasteError('');
+    if (showErrors) setRowErrors(validateBulkRows([...keptRows, ...pastedRows]));
+  };
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setShowErrors(true);
+    const errors = validateBulkRows(rows);
+    setRowErrors(errors);
+    const hasGroupAccess = groups.some((group) => group.id === groupId);
+    setGroupError(hasGroupAccess ? '' : 'Choose a group you are allowed to manage.');
+    setPasteError('');
+    if (!hasGroupAccess || !rows.length || Object.keys(errors).length || rows.length > MAX_BULK_MEMBERS) {
+      if (rows.length > MAX_BULK_MEMBERS) setPasteError(`You can add up to ${MAX_BULK_MEMBERS} people at a time.`);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const result = await run({
+        action: 'bulk_add_members',
+        groupId,
+        members: rows.map((row) => ({ name: row.name.trim(), phone: row.phone.trim(), notes: '', slot: Number(row.slot) })),
+      }, { title: `Add ${rows.length} people` });
+      if (result) onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title="Add several people" onClose={onClose} wide>
+      <form className="ajo-form" onSubmit={submit} noValidate>
+        <div className="ajo-notice">This adds people to a group only. It does not record payments or add anyone to a running cycle.</div>
+        <Field id="bulk-member-group" label="Group">
+          <select id="bulk-member-group" value={groupId} onChange={(event) => { setGroupId(event.target.value); setGroupError(groups.some((group) => group.id === event.target.value) ? '' : 'Choose a group you are allowed to manage.'); }} data-testid="select-bulk-member-group">
+            <option value="">Choose a group</option>
+            {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+          </select>
+        </Field>
+        {groupError && <div className="ajo-notice error" role="alert">{groupError}</div>}
+        <div className="ajo-form-card">
+          <b>Collection numbers</b>
+          <p className="ajo-help" style={{ margin: '5px 0 0' }}>People may share a number. Sharing a number does not add them to a running cycle.</p>
+        </div>
+        <details className="ajo-policy-details">
+          <summary>Paste a list from a spreadsheet</summary>
+          <p className="ajo-help">Copy three columns in this order: name, phone number, collection number. You can include a heading row.</p>
+          <Field id="bulk-member-paste" label="Paste rows here">
+            <textarea id="bulk-member-paste" value={paste} onChange={(event) => { setPaste(event.target.value); setPasteError(''); }} rows={5} placeholder={'Amina Yusuf, 08030000000, 1\nChika Eze, 08040000000, 2'} data-testid="textarea-paste-members" />
+          </Field>
+          {pasteError && <div className="ajo-notice error" role="alert" data-testid="text-paste-members-error">{pasteError}</div>}
+          <button type="button" className="ajo-btn secondary" onClick={addPastedRows} data-testid="button-add-pasted-members">Add pasted rows</button>
+        </details>
+        <div className="ajo-section-head" style={{ margin: '16px 0 8px' }}>
+          <h3 style={{ margin: 0 }}>People to add ({rows.length})</h3>
+          <button type="button" className="ajo-btn small secondary" onClick={() => setRows((current) => [...current, blankRow()])} disabled={rows.length >= MAX_BULK_MEMBERS} data-testid="button-add-member-row"><Plus size={15} />Add a person</button>
+        </div>
+        <div className="ajo-grid">
+          {rows.map((row, index) => {
+            const rowError = rowErrors[row.id] ?? '';
+            const normalizedRowError = rowError.toLowerCase();
+            return (
+            <section key={row.id} className="ajo-card tight" aria-label={`Person ${index + 1}`} data-testid={`card-bulk-member-${row.id}`}>
+              <div className="ajo-section-head">
+                <h3 style={{ margin: 0 }}>Person {index + 1}</h3>
+                <button type="button" className="ajo-icon-btn" onClick={() => {
+                  const updated = rows.filter((item) => item.id !== row.id);
+                  setRows(updated);
+                  if (showErrors) setRowErrors(validateBulkRows(updated));
+                }} aria-label={`Remove person ${index + 1}`} data-testid={`button-remove-member-row-${row.id}`}><X size={17} /></button>
+              </div>
+              <Field id={`bulk-member-name-${row.id}`} label="Full name">
+                <input id={`bulk-member-name-${row.id}`} value={row.name} onChange={(event) => updateRow(row.id, 'name', event.target.value)} maxLength={120} aria-invalid={normalizedRowError.includes('name')} data-testid={`input-bulk-member-name-${row.id}`} />
+              </Field>
+              <div className="ajo-form-row">
+                <Field id={`bulk-member-phone-${row.id}`} label="Phone number (optional)">
+                  <input id={`bulk-member-phone-${row.id}`} type="tel" inputMode="tel" value={row.phone} onChange={(event) => updateRow(row.id, 'phone', event.target.value)} maxLength={40} placeholder="0803 000 0000" aria-invalid={normalizedRowError.includes('phone number')} data-testid={`input-bulk-member-phone-${row.id}`} />
+                </Field>
+                <Field id={`bulk-member-slot-${row.id}`} label="Collection number">
+                  <input id={`bulk-member-slot-${row.id}`} type="number" inputMode="numeric" min={1} max={366} value={row.slot} onChange={(event) => updateRow(row.id, 'slot', event.target.value)} aria-invalid={normalizedRowError.includes('collection number')} data-testid={`input-bulk-member-slot-${row.id}`} />
+                </Field>
+              </div>
+              {rowError && <div className="ajo-notice error" role="alert" data-testid={`text-bulk-member-error-${row.id}`}>{rowError}</div>}
+            </section>
+            );
+          })}
+        </div>
+        <div className="ajo-dialog-actions">
+          <button type="button" className="ajo-btn secondary" onClick={onClose} disabled={busy} data-testid="button-cancel-bulk-members">Cancel</button>
+          <button type="submit" className="ajo-btn" disabled={busy || !rows.length} data-testid="button-review-bulk-members"><Users size={16} />Review {rows.length} people</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function MembersPage() {
   const ws = useWs();
   const L = useLookups();
@@ -61,6 +237,7 @@ export function MembersPage() {
   const [status, setStatus] = useState('current');
   const [search, setSearch] = useState('');
   const [form, setForm] = useState<AjoMember | 'new' | null>(null);
+  const [addingMany, setAddingMany] = useState(false);
   const list = useMemo(() => ws.members
     .filter((m) => !groupId || m.groupId === groupId)
     .filter((m) => status === 'all' || (status === 'current' ? m.status !== 'exited' : m.status === status))
@@ -70,7 +247,10 @@ export function MembersPage() {
   return (
     <>
       <PageHead title="Members" subtitle="One person can belong to several groups. Each membership keeps its own money history."
-        actions={canAdd ? <button className="ajo-btn" onClick={() => setForm('new')} data-testid="button-add-member"><Plus size={17} />Add member</button> : undefined} />
+        actions={canAdd ? <>
+          <button className="ajo-btn" onClick={() => setForm('new')} data-testid="button-add-member"><Plus size={17} />Add member</button>
+          <button className="ajo-btn secondary" onClick={() => setAddingMany(true)} data-testid="button-add-many-members"><Users size={17} />Add several</button>
+        </> : undefined} />
       <div className="ajo-toolbar">
         <input className="ajo-search" type="search" placeholder="Search by name or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search members" data-testid="input-search-members" />
         <select className="ajo-search" style={{ flex: '0 0 200px' }} value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Group" data-testid="select-members-group"><option value="">All groups</option>{ws.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
@@ -95,6 +275,7 @@ export function MembersPage() {
         </table></div>
       )}
       {form && <MemberForm member={form === 'new' ? undefined : form} defaultGroup={groupId} onClose={() => setForm(null)} />}
+      {addingMany && <BulkMemberForm defaultGroup={groupId} onClose={() => setAddingMany(false)} />}
     </>
   );
 }

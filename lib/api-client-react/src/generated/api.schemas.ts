@@ -248,6 +248,23 @@ export interface AjoMemberInput {
   personId?: string;
 }
 
+export interface AjoBulkMemberInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 40 */
+  phone: string;
+  /** @maxLength 2000 */
+  notes: string;
+  /**
+     * @minimum 1
+     * @maximum 366
+     */
+  slot: number;
+}
+
 export type AjoMemberStatus = typeof AjoMemberStatus[keyof typeof AjoMemberStatus];
 
 
@@ -450,6 +467,7 @@ export const AjoCommandInputAction = {
   resume_group: 'resume_group',
   start_cycle: 'start_cycle',
   add_member: 'add_member',
+  bulk_add_members: 'bulk_add_members',
   update_member: 'update_member',
   assign_slot: 'assign_slot',
   suspend_member: 'suspend_member',
@@ -507,6 +525,11 @@ export interface AjoCommandInput {
   shiftDays?: number;
   selectedIds?: string[];
   memberAmounts?: AjoMemberAmount[];
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  members?: AjoBulkMemberInput[];
   feePeriods?: string[];
   feeOverride?: string;
   group?: AjoGroupInput;

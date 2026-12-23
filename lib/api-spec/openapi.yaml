@@ -179,6 +179,14 @@ components:
         notes: { type: string, maxLength: 2000 }
         slot: { type: integer, minimum: 1, maximum: 366 }
         personId: { type: string }
+    AjoBulkMemberInput:
+      type: object
+      required: [name, phone, notes, slot]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, maxLength: 40 }
+        notes: { type: string, maxLength: 2000 }
+        slot: { type: integer, minimum: 1, maximum: 366 }
     AjoMember:
       allOf:
         - { $ref: "#/components/schemas/AjoMemberInput" }
@@ -336,7 +344,7 @@ components:
       properties:
         action:
           type: string
-          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot, approve_firebase_link, reject_firebase_link]
+          enum: [create_group, update_group, delete_group, close_group, archive_group, reopen_group, pause_group, resume_group, start_cycle, add_member, bulk_add_members, update_member, assign_slot, suspend_member, reactivate_member, join_cycle, exit_member, transfer_member, change_amount, record_receipt, bulk_receipts, apply_credit, correct_allocation, cancel_receipt, record_refund, record_payout, reverse_payout, return_payout, record_fee, credit_settlement, waive_debt, adjust_obligation, invite_staff, update_staff, save_settings, unlock_slot, approve_firebase_link, reject_firebase_link]
         idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
         previewId: { type: string }
         groupId: { type: string }
@@ -357,6 +365,7 @@ components:
         shiftDays: { type: integer }
         selectedIds: { type: array, items: { type: string } }
         memberAmounts: { type: array, items: { $ref: "#/components/schemas/AjoMemberAmount" } }
+        members: { type: array, minItems: 1, maxItems: 200, items: { $ref: "#/components/schemas/AjoBulkMemberInput" } }
         feePeriods: { type: array, items: { type: string } }
         feeOverride: { type: string }
         group: { $ref: "#/components/schemas/AjoGroupInput" }

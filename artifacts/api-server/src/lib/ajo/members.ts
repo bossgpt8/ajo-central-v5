@@ -20,6 +20,33 @@ export async function memberCommand(c: Client, user: User, group: Row, cmd: Comm
     const m = await addMember(c, group, cmd);
     return { id: m.id, effects: [`Create independent membership for ${m.name}.`, "No contribution, payout or current-cycle enrolment is created. The owner reviews current-cycle joining separately when needed."] };
   }
+  if (cmd.action === "bulk_add_members") {
+    requirePermission(user, "manage_members", group.id);
+    const inputs = cmd.members ?? [];
+    ensure(inputs.length > 0 && inputs.length <= 200, "Add between 1 and 200 people.");
+    for (const [index, input] of inputs.entries()) {
+      ensure(input.name.trim().length > 0 && input.name.trim().length <= 120, `Person ${index + 1}: enter a name of 1 to 120 characters.`);
+      ensure(input.phone.length <= 40, `Person ${index + 1}: phone number must be 40 characters or fewer.`);
+      ensure(input.notes.length <= 2000, `Person ${index + 1}: note must be 2,000 characters or fewer.`);
+      ensure(Number.isInteger(input.slot) && input.slot >= 1 && input.slot <= 366, `Person ${index + 1}: choose a collection number from 1 to 366.`);
+    }
+    const created = [];
+    for (const input of inputs) {
+      created.push(await addMember(c, group, {
+        ...cmd,
+        action: "add_member",
+        member: { name: input.name.trim(), phone: input.phone.trim(), notes: input.notes.trim(), slot: input.slot },
+      }));
+    }
+    return {
+      id: randomUUID(),
+      effects: [
+        `Add ${created.length} people to ${group.name}.`,
+        ...created.map(member => `${member.name} — collection number ${member.slot}.`),
+        "No contributions, payouts or current-cycle enrolment are created. The owner reviews current-cycle joining separately when needed.",
+      ],
+    };
+  }
   const m = await memberRecord(c, group.id, cmd.memberId);
   const cycle = await currentCycleOrNull(c, group.id);
   if (cmd.action === "update_member") {

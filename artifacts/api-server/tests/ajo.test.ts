@@ -57,7 +57,7 @@ test("database-backed commands preserve money, permissions, previews, correction
       const cmd: Command = { ...input, idempotencyKey: randomUUID() };
       const preview = await command(c, user, cmd, true);
       const result = await command(c, user, { ...cmd, previewId: preview.previewId, acknowledgement: true }, false);
-      return { result, cmd: { ...cmd, previewId: preview.previewId, acknowledgement: true } };
+      return { result, preview, cmd: { ...cmd, previewId: preview.previewId, acknowledgement: true } };
     }
     async function rejected(work: () => Promise<unknown>, expression: RegExp) {
       await c.query("SAVEPOINT rejected_case");
@@ -121,7 +121,39 @@ test("database-backed commands preserve money, permissions, previews, correction
     const m1 = (await apply({ action: "add_member", groupId: group, member: { name: "Member one", phone: "", notes: "", slot: 1 } })).result.id;
     const m2 = (await apply({ action: "add_member", groupId: group, member: { name: "Member two", phone: "", notes: "", slot: 2 } })).result.id;
     await apply({ action: "start_cycle", groupId: group });
+    const bulkAdd = await apply({
+      action: "bulk_add_members",
+      groupId: group,
+      members: [
+        { name: "Bulk member one", phone: "08030000001", notes: "", slot: 3 },
+        { name: "Bulk member two", phone: "08030000002", notes: "", slot: 3 },
+      ],
+    });
+    assert.equal(bulkAdd.preview.summary, "Review: add 2 people to Isolated integrity test");
+    assert.ok(bulkAdd.preview.effects.some(effect => effect.includes("Bulk member one — collection number 3")));
+    assert.ok(bulkAdd.preview.effects.some(effect => effect.includes("Bulk member two — collection number 3")));
+    assert.match(bulkAdd.result.message, /2 people added to Isolated integrity test/);
+    const bulkRetry = await command(c, user, bulkAdd.cmd, false);
+    assert.equal(bulkRetry.id, bulkAdd.result.id, "retrying the confirmed batch must not create more members");
     let state = await workspace(c, user);
+    const bulkMembers = state.members.filter(m => m.name.startsWith("Bulk member"));
+    assert.equal(bulkMembers.length, 2);
+    assert.notEqual(bulkMembers[0]!.personId, bulkMembers[1]!.personId);
+    assert.deepEqual(bulkMembers.map(m => m.slot), [3, 3], "members may share a collection number");
+    assert.equal(state.obligations.filter(o => bulkMembers.some(m => m.id === o.memberId)).length, 0);
+    assert.equal(state.entitlements.filter(e => bulkMembers.some(m => m.id === e.memberId)).length, 0);
+    const memberCountBeforeInvalidBatch = state.members.filter(m => m.groupId === group).length;
+    await rejected(() => command(c, user, {
+      action: "bulk_add_members",
+      groupId: group,
+      members: [
+        { name: "Would be first", phone: "", notes: "", slot: 4 },
+        { name: "Invalid number", phone: "", notes: "", slot: 367 },
+      ],
+      idempotencyKey: randomUUID(),
+    }, true), /collection number/);
+    state = await workspace(c, user);
+    assert.equal(state.members.filter(m => m.groupId === group).length, memberCountBeforeInvalidBatch, "invalid batches must not leave partial members behind");
     const cycle = state.cycles.find(t => t.groupId === group)!;
     assert.equal(state.entitlements.find(t => t.memberId === m1)!.gross, "400000");
     const receipt = await apply({ action: "record_receipt", groupId: group, memberId: m1, cycleId: cycle.id, amount: "450000", date: "2026-01-01" });
@@ -134,6 +166,12 @@ test("database-backed commands preserve money, permissions, previews, correction
     const entitlement = state.entitlements.find(t => t.memberId === m1)!;
     const staff: User = { ...user, id: randomUUID(), email: `${randomUUID()}@example.test`, role: "staff", groupIds: [group], permissions: ["view", "confirm_payouts"] };
     await c.query("INSERT INTO ajo_users (id,name,email,role,status,permissions,group_ids) VALUES ($1,$2,$3,$4,'active',$5,$6)", [staff.id, staff.name, staff.email, staff.role, staff.permissions, staff.groupIds]);
+    await rejected(() => command(c, staff, {
+      action: "bulk_add_members",
+      groupId: group,
+      members: [{ name: "Not allowed", phone: "", notes: "", slot: 4 }],
+      idempotencyKey: randomUUID(),
+    }, true), /permission/);
     await rejected(() => command(c, staff, { action: "record_payout", groupId: group, memberId: m1, relatedId: entitlement.id, amount: "100000", date: "2026-01-01", idempotencyKey: randomUUID() }, true), /shortfall/);
     const partial = await apply({ action: "record_payout", groupId: group, memberId: m1, relatedId: entitlement.id, amount: "100000", date: "2026-01-01" });
     state = await workspace(c, user);

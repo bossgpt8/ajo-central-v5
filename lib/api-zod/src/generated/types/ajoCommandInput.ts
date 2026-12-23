@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AjoBulkMemberInput } from './ajoBulkMemberInput';
 import type { AjoCommandInputAction } from './ajoCommandInputAction';
 import type { AjoGroupInput } from './ajoGroupInput';
 import type { AjoMemberAmount } from './ajoMemberAmount';
@@ -40,6 +41,11 @@ export interface AjoCommandInput {
   shiftDays?: number;
   selectedIds?: string[];
   memberAmounts?: AjoMemberAmount[];
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  members?: AjoBulkMemberInput[];
   feePeriods?: string[];
   feeOverride?: string;
   group?: AjoGroupInput;
