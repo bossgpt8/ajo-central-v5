@@ -14,6 +14,11 @@ type Pending = { cmd: AjoCommandInput; opts: Opts; resolve: (r: AjoCommandResult
 type Phase = 'checking' | 'review' | 'saving' | 'check-failed' | 'save-failed';
 type Runner = (draft: Draft, opts: Opts) => Promise<AjoCommandResult | null>;
 
+function couldHaveSavedDespiteError(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  return status === undefined || status >= 500;
+}
+
 const CommandContext = createContext<Runner | null>(null);
 
 export function useCommand(): Runner {
@@ -47,6 +52,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('checking');
   const [error, setError] = useState('');
   const [ack, setAck] = useState(false);
+  const [saveOutcomeUnconfirmed, setSaveOutcomeUnconfirmed] = useState(false);
 
   const check = useCallback(async (cmd: AjoCommandInput) => {
     setPhase('checking'); setError(''); setPreview(null); setAck(false);
@@ -62,6 +68,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
     // The idempotency key is made once per attempt and reused for every retry of this same command.
     const cmd: AjoCommandInput = { ...draft, idempotencyKey: crypto.randomUUID() };
     setPending({ cmd, opts, resolve });
+    setSaveOutcomeUnconfirmed(false);
     void check(cmd);
   }), [check]);
 
@@ -78,6 +85,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
       pending.resolve(result);
       setPending(null);
     } catch (e) {
+      if (couldHaveSavedDespiteError(e)) setSaveOutcomeUnconfirmed(true);
       setError(errorText(e)); setPhase('save-failed');
     }
   };
@@ -98,6 +106,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
           phase={phase}
           preview={preview}
           error={error}
+          saveOutcomeUnconfirmed={saveOutcomeUnconfirmed}
           ack={ack}
           setAck={setAck}
           onCancel={cancel}
@@ -109,8 +118,8 @@ export function CommandProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function ReviewDialog({ title, danger, phase, preview, error, ack, setAck, onCancel, onConfirm, onRecheck }: {
-  title: string; danger?: boolean; phase: Phase; preview: AjoPreview | null; error: string; ack: boolean;
+function ReviewDialog({ title, danger, phase, preview, error, saveOutcomeUnconfirmed, ack, setAck, onCancel, onConfirm, onRecheck }: {
+  title: string; danger?: boolean; phase: Phase; preview: AjoPreview | null; error: string; saveOutcomeUnconfirmed: boolean; ack: boolean;
   setAck: (v: boolean) => void; onCancel: () => void; onConfirm: () => void; onRecheck: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -132,7 +141,7 @@ function ReviewDialog({ title, danger, phase, preview, error, ack, setAck, onCan
             <div aria-busy="true"><div className="ajo-skeleton" /><div className="ajo-skeleton short" /><div className="ajo-skeleton short" /><p className="ajo-help" style={{ marginTop: 14 }}>Asking the server what this will change. Nothing is saved yet.</p></div>
           )}
           {phase === 'check-failed' && (
-            <div className="ajo-notice error" role="alert" data-testid="text-preview-error"><AlertTriangle size={18} /><span><b>This cannot be saved as entered.</b><br />{error}<br />Nothing was saved. Go back to change the details.</span></div>
+            <div className="ajo-notice error" role="alert" data-testid="text-preview-error"><AlertTriangle size={18} /><span><b>{saveOutcomeUnconfirmed ? 'We could not confirm whether the update was saved.' : 'This cannot be saved as entered.'}</b><br />{error}<br />{saveOutcomeUnconfirmed ? 'Check the latest group activity before entering it again.' : 'Nothing was saved. Go back to change the details.'}</span></div>
           )}
           {preview && phase !== 'checking' && phase !== 'check-failed' && (
             <>
@@ -162,7 +171,7 @@ function ReviewDialog({ title, danger, phase, preview, error, ack, setAck, onCan
           )}
           {phase === 'saving' && <div className="ajo-notice" role="status"><ShieldCheck size={18} /><span>Saving. Please wait and do not close this window.</span></div>}
           {phase === 'save-failed' && (
-            <div className="ajo-notice error" role="alert" data-testid="text-save-error"><AlertTriangle size={18} /><span><b>Not saved.</b> {error}<br />You can try again safely; the same request will not be recorded twice. If the check has expired, choose Check again.</span></div>
+            <div className="ajo-notice error" role="alert" data-testid="text-save-error"><AlertTriangle size={18} /><span><b>{saveOutcomeUnconfirmed ? 'We could not confirm whether this was saved.' : 'Not saved.'}</b> {error}<br />{saveOutcomeUnconfirmed ? 'Reconnect and check the latest group activity before entering it again. If you retry this same request here, it will not be recorded twice.' : 'You can try again safely; the same request will not be recorded twice. If the check has expired, choose Check again.'}</span></div>
           )}
         </div>
         <div className="ajo-dialog-actions" style={{ flexWrap: 'wrap' }}>

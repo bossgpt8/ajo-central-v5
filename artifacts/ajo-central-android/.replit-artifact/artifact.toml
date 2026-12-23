@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/ajo-central-android/"
+title = "AJO CENTRAL Android"
+description = "A branded Android companion that opens the existing secure AJO CENTRAL service without browser controls, retains sign-in and access checks, and clearly handles connection loss without repeating money entries."
+version = "1.0.0"
+id = "artifacts/ajo-central-android"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/ajo-central-android/" ]
+localPort = 18735
+
+[services.development]
+run = "pnpm --filter @workspace/ajo-central-android run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ajo-central-android", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/ajo-central-android", "run", "serve" ]
+
+[services.env]
+PORT = "18735"
+BASE_PATH = "/ajo-central-android/"
