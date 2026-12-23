@@ -220,8 +220,8 @@ export function Shell({ children, variant = 'v5' }: { children: ReactNode; varia
               <div className="ajo-content">{children}</div>
             </main>
             <nav className="ajo-mobile-nav" aria-label="Quick navigation">
-              {mobileItems.map((href) => { const i = flat.find((n) => n.href === href); if (!i) return null; return <Link key={href} href={href} className={current?.href === href ? 'active' : ''}><i.icon /><span>{variant === 'v5' ? MOBILE_LABELS[href] : i.label.split(' ')[0]}</span></Link>; })}
-              <button type="button" onClick={() => setMoreOpen(true)} data-testid="button-mobile-more"><MoreHorizontal /><span>More</span></button>
+              {mobileItems.map((href) => { const i = flat.find((n) => n.href === href); if (!i) return null; return <Link key={href} href={href} className={current?.href === href ? 'active' : ''} aria-current={current?.href === href ? 'page' : undefined}><i.icon /><span>{variant === 'v5' ? MOBILE_LABELS[href] : i.label.split(' ')[0]}</span></Link>; })}
+              <button type="button" className={current && !mobileItems.includes(current.href) ? 'active' : ''} aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} data-testid="button-mobile-more"><MoreHorizontal /><span>More</span></button>
             </nav>
           </div>
           {moreOpen && (
