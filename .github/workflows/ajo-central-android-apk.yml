@@ -54,9 +54,37 @@ jobs:
       - name: Generate Android project
         run: pnpm --filter @workspace/ajo-central-android exec expo prebuild --platform android --no-install --clean
 
+      - name: Limit APK to 32-bit and 64-bit ARM
+        working-directory: artifacts/ajo-central-android/android
+        run: |
+          set -eu
+          properties_file=gradle.properties
+          if grep -q '^reactNativeArchitectures=' "$properties_file"; then
+            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=armeabi-v7a,arm64-v8a/' "$properties_file"
+          else
+            printf '\nreactNativeArchitectures=armeabi-v7a,arm64-v8a\n' >> "$properties_file"
+          fi
+          grep -q '^reactNativeArchitectures=armeabi-v7a,arm64-v8a$' "$properties_file"
+          grep '^reactNativeArchitectures=' "$properties_file"
+
       - name: Build APK
         working-directory: artifacts/ajo-central-android/android
         run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify APK architecture contents
+        run: |
+          set -eu
+          apk=artifacts/ajo-central-android/android/app/build/outputs/apk/debug/app-debug.apk
+          architectures=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" { print $2 }' | sort -u)
+          printf '%s\n' "$architectures"
+          for architecture in armeabi-v7a arm64-v8a; do
+            printf '%s\n' "$architectures" | grep -qx "$architecture"
+          done
+          unexpected=$(printf '%s\n' "$architectures" | grep -Ev '^(armeabi-v7a|arm64-v8a)$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected APK architectures: $unexpected" >&2
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

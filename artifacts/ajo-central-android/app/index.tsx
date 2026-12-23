@@ -22,7 +22,12 @@ import {
   type WebViewMessageEvent,
   type WebViewNavigation,
 } from 'react-native-webview';
-import type { ShouldStartLoadRequest, WebViewErrorEvent } from 'react-native-webview/lib/WebViewTypes';
+import type {
+  ShouldStartLoadRequest,
+  WebViewErrorEvent,
+  WebViewHttpErrorEvent,
+  WebViewRenderProcessGoneEvent,
+} from 'react-native-webview/lib/WebViewTypes';
 import type { NetworkState } from 'expo-network';
 import { useColors } from '@/hooks/useColors';
 
@@ -59,6 +64,8 @@ type AppWebViewProps = {
   onLoadStart?: () => void;
   onLoadEnd?: () => void;
   onError?: (event: WebViewErrorEvent) => void;
+  onHttpError?: (event: WebViewHttpErrorEvent) => void;
+  onRenderProcessGone?: (event: WebViewRenderProcessGoneEvent) => void;
   pullToRefreshEnabled?: boolean;
   allowsBackForwardNavigationGestures?: boolean;
   originWhitelist?: string[];
@@ -120,6 +127,10 @@ const issuePriority: Record<Exclude<AppIssue, null>, number> = {
   offline: 2,
 };
 
+const communityHeroImage = require('../assets/images/community-hero.jpg');
+const offlineHeroImage = require('../assets/images/offline-hero.jpg');
+const appIconImage = require('../assets/images/icon.png');
+
 function isOnlineState(state: NetworkState): boolean {
   return state.isConnected === true && state.isInternetReachable !== false;
 }
@@ -128,7 +139,6 @@ function App() {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors.background, colors.border, colors.foreground, colors.muted, colors.mutedForeground, colors.primary, colors.primaryForeground, colors.secondary, colors.secondaryForeground, colors.radius]);
   const webViewRef = useRef<WebViewHandle>(null);
-  const hasOpenedRef = useRef(false);
   const issueRef = useRef<AppIssue>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [opened, setOpened] = useState(false);
@@ -155,6 +165,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     if (!serviceUrl) {
       setPrioritizedIssue('configuration');
       return;
@@ -169,11 +180,6 @@ function App() {
         setPrioritizedIssue('offline');
       } else {
         setStatusMessage('');
-        if (!hasOpenedRef.current) {
-          hasOpenedRef.current = true;
-          setOpened(true);
-          setLoading(true);
-        }
       }
     };
 
@@ -207,7 +213,7 @@ function App() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setStatusMessage('');
 
-    if (!online) {
+    if (online === false) {
       setStatusMessage('Still no connection. Check your Wi-Fi or mobile data and try again.');
       return;
     }
@@ -217,8 +223,7 @@ function App() {
     }
 
     setLoading(true);
-    if (!hasOpenedRef.current || !opened) {
-      hasOpenedRef.current = true;
+    if (!opened) {
       setOpened(true);
       setTargetUrl(serviceUrl);
       return;
@@ -231,6 +236,22 @@ function App() {
 
     webViewRef.current?.reload();
   }, [online, opened, setPrioritizedIssue]);
+
+  const handleEntryNavigation = useCallback((path: '/' | '/sign-in' | '/sign-up') => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setStatusMessage('');
+    if (online === false) {
+      setPrioritizedIssue('offline');
+      return;
+    }
+    if (!serviceUrl) {
+      setPrioritizedIssue('configuration');
+      return;
+    }
+    setTargetUrl(new URL(path, serviceUrl).toString());
+    setOpened(true);
+    setLoading(true);
+  }, [online, setPrioritizedIssue]);
 
   const handleMessage = useCallback((event: WebViewMessageEvent) => {
     let message: BridgeMessage | null = null;
@@ -280,12 +301,27 @@ function App() {
 
   const handleLoadError = useCallback(() => {
     setLoading(false);
-    setPrioritizedIssue('load');
-  }, [setPrioritizedIssue]);
+    setPrioritizedIssue(online === false ? 'offline' : 'load');
+  }, [online, setPrioritizedIssue]);
+
+  const handleHttpError = useCallback((event: WebViewHttpErrorEvent) => {
+    const { statusCode, url } = event.nativeEvent;
+    if (statusCode < 400 || !serviceOrigin || !url.startsWith(serviceOrigin)) return;
+    const isOpeningPage = url === targetUrl;
+    if (statusCode < 500 && !isOpeningPage) return;
+    setLoading(false);
+    setStatusMessage(
+      statusCode >= 500
+        ? 'AJO CENTRAL is having a problem right now. Please try again shortly.'
+        : 'AJO CENTRAL could not open this screen. Check your connection and try again.',
+    );
+    setPrioritizedIssue(online === false ? 'offline' : 'load');
+  }, [online, setPrioritizedIssue, targetUrl]);
 
   const browserPreview = Platform.OS === 'web';
-  const showConnectionScreen = browserPreview || !serviceUrl || online === false || issue !== null;
-  const showLoadingScreen = !browserPreview && !showConnectionScreen && (loading || !webReady);
+  const showConnectionScreen = !browserPreview && (!serviceUrl || online === false || issue !== null);
+  const showLoadingScreen = !browserPreview && opened && !showConnectionScreen && (loading || !webReady);
+  const showLaunchScreen = browserPreview || (!opened && !showConnectionScreen);
   const isSaveUnconfirmed = issue === 'save';
   const isRecordsUnavailable = issue === 'records';
   const issueHeading = browserPreview
@@ -341,6 +377,8 @@ function App() {
       onLoadStart={() => setLoading(true)}
       onLoadEnd={() => setLoading(false)}
       onError={handleLoadError}
+      onHttpError={handleHttpError}
+      onRenderProcessGone={handleLoadError}
       pullToRefreshEnabled={false}
       allowsBackForwardNavigationGestures={false}
       originWhitelist={['https://*']}
@@ -353,12 +391,21 @@ function App() {
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
       {content}
+      {showLaunchScreen && (
+        <LaunchScreen
+          colors={colors}
+          styles={styles}
+          previewMode={browserPreview}
+          onGetStarted={() => handleEntryNavigation('/sign-up')}
+          onSignIn={() => handleEntryNavigation('/sign-in')}
+        />
+      )}
       {showLoadingScreen && (
         <ConnectionScreen
           colors={colors}
           styles={styles}
           title="Opening AJO CENTRAL"
-          description="Checking your saved group records."
+          description="Opening your secure AJO CENTRAL account."
           buttonLabel=""
           busy
           helpExpanded={false}
@@ -385,6 +432,141 @@ function App() {
         />
       )}
     </SafeAreaView>
+  );
+}
+
+function LaunchScreen({
+  colors,
+  styles,
+  previewMode,
+  onGetStarted,
+  onSignIn,
+}: {
+  colors: ReturnType<typeof useColors>;
+  styles: ReturnType<typeof makeStyles>;
+  previewMode: boolean;
+  onGetStarted: () => void;
+  onSignIn: () => void;
+}) {
+  const [illustrationFailed, setIllustrationFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const buttonDisabled = previewMode;
+
+  return (
+    <View style={styles.launchScreen}>
+      <View pointerEvents="none" style={styles.launchBlueOrb} />
+      <ScrollView
+        contentContainerStyle={styles.launchContent}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        {previewMode && (
+          <View style={styles.previewBanner}>
+            <Ionicons name="phone-portrait-outline" size={16} color={colors.primary} />
+            <Text style={styles.previewBannerText}>ANDROID APP PREVIEW</Text>
+          </View>
+        )}
+
+        <View style={styles.launchBrand}>
+          {logoFailed ? (
+            <View style={styles.launchIconFallback}>
+              <Text style={styles.launchIconLetter}>A</Text>
+            </View>
+          ) : (
+            <Image
+              source={appIconImage}
+              style={styles.launchIcon}
+              accessibilityLabel="AJO CENTRAL app icon"
+              onError={() => setLogoFailed(true)}
+            />
+          )}
+          <Text style={styles.launchTitle}>AJO CENTRAL</Text>
+          <Text style={styles.launchTagline}>Save together · Grow together</Text>
+        </View>
+
+        <View style={styles.launchArtwork}>
+          {illustrationFailed ? (
+            <View style={styles.launchArtworkFallback}>
+              <View style={styles.launchFallbackPeople}>
+                <Ionicons name="people" size={54} color={colors.primary} />
+              </View>
+              <View style={styles.launchFallbackMoney}>
+                <Ionicons name="wallet" size={40} color={colors.primaryForeground} />
+              </View>
+            </View>
+          ) : (
+            <Image
+              source={communityHeroImage}
+              style={styles.launchHeroImage}
+              resizeMode="cover"
+              accessibilityLabel="A community saving together"
+              onError={() => setIllustrationFailed(true)}
+            />
+          )}
+        </View>
+
+        <View style={styles.launchFeatureGrid}>
+          <View style={styles.launchFeature}>
+            <Ionicons name="people-outline" size={23} color={colors.primary} />
+            <Text style={styles.launchFeatureText}>Manage your Ajo groups</Text>
+          </View>
+          <View style={styles.launchFeature}>
+            <Ionicons name="shield-checkmark-outline" size={23} color={colors.primary} />
+            <Text style={styles.launchFeatureText}>Track contributions</Text>
+          </View>
+          <View style={styles.launchFeature}>
+            <Ionicons name="stats-chart-outline" size={23} color={colors.primary} />
+            <Text style={styles.launchFeatureText}>View reports and history</Text>
+          </View>
+          <View style={styles.launchFeature}>
+            <Ionicons name="flash-outline" size={23} color={colors.primary} />
+            <Text style={styles.launchFeatureText}>Simple, secure access</Text>
+          </View>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Get started"
+          accessibilityState={{ disabled: buttonDisabled }}
+          onPress={onGetStarted}
+          disabled={buttonDisabled}
+          style={({ pressed }) => [
+            styles.launchPrimaryButton,
+            pressed && !buttonDisabled && styles.primaryButtonPressed,
+            buttonDisabled && styles.primaryButtonDisabled,
+          ]}
+          testID="button-get-started"
+        >
+          <Text style={styles.launchPrimaryButtonText}>Get Started</Text>
+          <Ionicons name="arrow-forward" size={20} color={colors.primaryForeground} />
+        </Pressable>
+
+        <View style={styles.launchSignInRow}>
+          <Text style={styles.launchSignInPrompt}>Already have an account?</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sign in"
+            accessibilityState={{ disabled: buttonDisabled }}
+            onPress={onSignIn}
+            disabled={buttonDisabled}
+            style={({ pressed }) => [styles.launchSignInButton, pressed && !buttonDisabled && styles.helpPressed]}
+            testID="button-sign-in"
+          >
+            <Text style={styles.launchSignInText}>Sign In</Text>
+            <Ionicons name="chevron-forward" size={17} color={colors.primary} />
+          </Pressable>
+        </View>
+
+        <View style={styles.launchSafety}>
+          <Ionicons name="lock-closed-outline" size={16} color={colors.primary} />
+          <Text style={styles.launchSafetyText}>
+            {previewMode
+              ? 'Install the Android app to sign in and open your savings book.'
+              : 'AJO CENTRAL records group activity. It does not hold or move your money.'}
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -418,16 +600,31 @@ function ConnectionScreen({
   previewMode?: boolean;
 }) {
   const isLoadingScreen = busy && !buttonLabel;
+  const [illustrationFailed, setIllustrationFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const illustration = isLoadingScreen ? communityHeroImage : offlineHeroImage;
+
   return (
     <View style={styles.screen}>
       <View pointerEvents="none" style={styles.blueOrb} />
       <View pointerEvents="none" style={styles.lightOrb} />
       <ScrollView contentContainerStyle={styles.screenContent} bounces={false}>
         <View style={styles.brandHeader}>
-          <Image source={require('../assets/images/icon.png')} style={styles.brandIcon} accessibilityLabel="AJO CENTRAL logo" />
+          {logoFailed ? (
+            <View style={styles.brandIconFallback}>
+              <Text style={styles.brandIconLetter}>A</Text>
+            </View>
+          ) : (
+            <Image
+              source={appIconImage}
+              style={styles.brandIcon}
+              accessibilityLabel="AJO CENTRAL logo"
+              onError={() => setLogoFailed(true)}
+            />
+          )}
           <View style={styles.brandCopy}>
             <Text style={styles.brandName}>AJO CENTRAL</Text>
-            <Text style={styles.brandTagline}>Savings group book</Text>
+            <Text style={styles.brandTagline}>Save together · Grow together</Text>
           </View>
           <View style={styles.secureMark}>
             <Ionicons name="shield-checkmark" size={19} color={colors.primary} />
@@ -441,6 +638,34 @@ function ConnectionScreen({
               {previewMode ? 'ANDROID APP PREVIEW' : showReconnectStatus ? 'CONNECTION RESTORED' : isLoadingScreen ? 'SECURE CONNECTION' : 'CONNECTION STATUS'}
             </Text>
           </View>
+          {!previewMode && (
+            <View style={styles.illustrationFrame}>
+              {illustrationFailed ? (
+                <View style={styles.illustrationFallback}>
+                  <View style={styles.fallbackIconCircle}>
+                    <Ionicons
+                      name={isLoadingScreen ? 'people-outline' : 'cloud-offline-outline'}
+                      size={42}
+                      color={colors.primary}
+                    />
+                  </View>
+                  {!isLoadingScreen && (
+                    <View style={styles.fallbackShield}>
+                      <Ionicons name="shield-checkmark" size={28} color={colors.primary} />
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <Image
+                  source={illustration}
+                  style={styles.connectionIllustration}
+                  resizeMode="cover"
+                  accessibilityLabel={isLoadingScreen ? 'Ajo community savings illustration' : 'Offline connection and money safety illustration'}
+                  onError={() => setIllustrationFailed(true)}
+                />
+              )}
+            </View>
+          )}
           <View style={styles.signalIcon}>
             {isLoadingScreen ? (
               <ActivityIndicator size="large" color={colors.primary} />
@@ -463,17 +688,19 @@ function ConnectionScreen({
             </View>
           )}
 
-          <View style={styles.safetyCard}>
-            <View style={styles.safetyIcon}>
-              <Ionicons name="lock-closed-outline" size={20} color={colors.primary} />
+          {!isLoadingScreen && (
+            <View style={styles.safetyCard}>
+              <View style={styles.safetyIcon}>
+                <Ionicons name="lock-closed-outline" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.safetyCopy}>
+                <Text style={styles.safetyTitle}>Your funds remain with you</Text>
+                <Text style={styles.safetyBody}>
+                  AJO CENTRAL records savings activity. It does not hold, collect, or move your money.
+                </Text>
+              </View>
             </View>
-            <View style={styles.safetyCopy}>
-              <Text style={styles.safetyTitle}>Your funds remain with you</Text>
-              <Text style={styles.safetyBody}>
-                AJO CENTRAL records savings activity. It does not hold, collect, or move your money.
-              </Text>
-            </View>
-          </View>
+          )}
 
           {statusMessage ? (
             <View style={styles.inlineMessage} accessibilityRole="alert">
@@ -507,30 +734,36 @@ function ConnectionScreen({
             </Pressable>
           ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="What do I need an internet connection for?"
-            accessibilityState={{ expanded: helpExpanded }}
-            onPress={onToggleHelp}
-            style={({ pressed }) => [styles.helpToggle, pressed && styles.helpPressed]}
-            testID="button-internet-explanation"
-          >
-            <Text style={styles.helpQuestion}>What do I need an internet connection for?</Text>
-            <Ionicons name={helpExpanded ? 'chevron-up' : 'chevron-down'} size={19} color={colors.primary} />
-          </Pressable>
-          {helpExpanded && (
-            <View style={styles.helpPanel} accessibilityRole="text" testID="text-internet-explanation">
-              <Text style={styles.helpText}>
-                A connection lets AJO CENTRAL confirm the latest group records and save changes. Without it, records cannot be checked or updated. This app will not repeat a money entry for you.
-              </Text>
-            </View>
+          {!isLoadingScreen && (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="What do I need an internet connection for?"
+                accessibilityState={{ expanded: helpExpanded }}
+                onPress={onToggleHelp}
+                style={({ pressed }) => [styles.helpToggle, pressed && styles.helpPressed]}
+                testID="button-internet-explanation"
+              >
+                <Text style={styles.helpQuestion}>What do I need an internet connection for?</Text>
+                <Ionicons name={helpExpanded ? 'chevron-up' : 'chevron-down'} size={19} color={colors.primary} />
+              </Pressable>
+              {helpExpanded && (
+                <View style={styles.helpPanel} accessibilityRole="text" testID="text-internet-explanation">
+                  <Text style={styles.helpText}>
+                    A connection lets AJO CENTRAL confirm the latest group records and save changes. Without it, records cannot be checked or updated. This app will not repeat a money entry for you.
+                  </Text>
+                </View>
+              )}
+            </>
           )}
         </View>
 
-        <View style={styles.footer}>
-          <Ionicons name="checkmark-circle-outline" size={17} color={colors.mutedForeground} />
-          <Text style={styles.footerText}>{previewMode ? 'The installed app keeps your sign-in and group access checks.' : 'Your signed-in account and group permissions stay in place.'}</Text>
-        </View>
+        {!isLoadingScreen && (
+          <View style={styles.footer}>
+            <Ionicons name="checkmark-circle-outline" size={17} color={colors.mutedForeground} />
+            <Text style={styles.footerText}>Your signed-in account and group permissions stay in place.</Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -541,12 +774,41 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     root: { flex: 1, backgroundColor: colors.background },
     webView: { flex: 1, backgroundColor: colors.background },
     hiddenWebView: { opacity: 0 },
+    launchScreen: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2, backgroundColor: colors.background },
+    launchBlueOrb: { position: 'absolute', width: 330, height: 330, borderRadius: 165, top: -230, right: -125, backgroundColor: colors.primary, opacity: 0.12 },
+    launchContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingTop: Platform.OS === 'web' ? 67 : 18, paddingBottom: Platform.OS === 'web' ? 34 : 18 },
+    previewBanner: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 16, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, backgroundColor: colors.secondary },
+    previewBannerText: { color: colors.secondaryForeground, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+    launchBrand: { alignItems: 'center' },
+    launchIcon: { width: 74, height: 74, borderRadius: 22, backgroundColor: colors.primary },
+    launchIconFallback: { width: 74, height: 74, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: colors.primary },
+    launchIconLetter: { color: colors.primaryForeground, fontSize: 42, fontWeight: '900' },
+    launchTitle: { marginTop: 12, color: colors.foreground, fontSize: 30, lineHeight: 36, fontWeight: '900', letterSpacing: -0.7 },
+    launchTagline: { marginTop: 2, color: colors.secondaryForeground, fontSize: 15, fontWeight: '600' },
+    launchArtwork: { width: '100%', aspectRatio: 2.1, marginTop: 21, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.secondary },
+    launchHeroImage: { width: '100%', height: '100%' },
+    launchArtworkFallback: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 14, backgroundColor: colors.secondary },
+    launchFallbackPeople: { width: 86, height: 86, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: colors.card },
+    launchFallbackMoney: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: colors.primary },
+    launchFeatureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 17 },
+    launchFeature: { flexGrow: 1, flexBasis: '46%', minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 17, backgroundColor: colors.card },
+    launchFeatureText: { flex: 1, color: colors.foreground, fontSize: 12, lineHeight: 16, fontWeight: '700' },
+    launchPrimaryButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 20, borderRadius: 18, backgroundColor: colors.primary, shadowColor: colors.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 12, elevation: 4 },
+    launchPrimaryButtonText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '800' },
+    launchSignInRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 13 },
+    launchSignInPrompt: { color: colors.mutedForeground, fontSize: 13 },
+    launchSignInButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 7 },
+    launchSignInText: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+    launchSafety: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 7, marginTop: 10, paddingHorizontal: 10 },
+    launchSafetyText: { flex: 1, maxWidth: 390, color: colors.mutedForeground, fontSize: 11, lineHeight: 16, textAlign: 'center' },
     screen: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2, backgroundColor: colors.background },
     blueOrb: { position: 'absolute', width: 310, height: 310, borderRadius: 155, top: -185, right: -135, backgroundColor: colors.primary, opacity: 0.09 },
     lightOrb: { position: 'absolute', width: 250, height: 250, borderRadius: 125, bottom: -145, left: -115, backgroundColor: colors.primary, opacity: 0.055 },
     screenContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingTop: Platform.OS === 'web' ? 67 : 22, paddingBottom: Platform.OS === 'web' ? 34 : 22 },
     brandHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 23 },
     brandIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primary },
+    brandIconFallback: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.primary },
+    brandIconLetter: { color: colors.primaryForeground, fontSize: 27, fontWeight: '900' },
     brandCopy: { flex: 1 },
     brandName: { color: colors.foreground, fontSize: 15, fontWeight: '800', letterSpacing: 1.1 },
     brandTagline: { marginTop: 3, color: colors.mutedForeground, fontSize: 13, fontWeight: '500' },
@@ -556,7 +818,12 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#a96618' },
     statusDotOnline: { backgroundColor: '#23764a' },
     statusLabel: { color: colors.mutedForeground, fontSize: 10, fontWeight: '800', letterSpacing: 1.25 },
-    signalIcon: { width: 68, height: 68, alignItems: 'center', justifyContent: 'center', marginTop: 21, marginBottom: 15, borderRadius: 22, backgroundColor: colors.secondary },
+    illustrationFrame: { width: '100%', aspectRatio: 2.4, marginTop: 14, overflow: 'hidden', borderRadius: 17, backgroundColor: colors.secondary },
+    connectionIllustration: { width: '100%', height: '100%' },
+    illustrationFallback: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 10 },
+    fallbackIconCircle: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: colors.card },
+    fallbackShield: { width: 66, height: 78, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: colors.card },
+    signalIcon: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', marginTop: 15, marginBottom: 12, borderRadius: 18, backgroundColor: colors.secondary },
     heading: { color: colors.foreground, fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5 },
     body: { marginTop: 9, color: colors.mutedForeground, fontSize: 15, lineHeight: 23 },
     reconnectedNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 15, padding: 12, borderRadius: 13, backgroundColor: colors.secondary },

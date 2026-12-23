@@ -68,16 +68,27 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
       ) : null}
 
       <View style={styles.content}>
+        <View
+          style={[
+            styles.iconCircle,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+        >
+          <Feather name="alert-triangle" size={34} color={colors.primary} />
+        </View>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          Something went wrong
+          AJO CENTRAL couldn’t open this screen
         </Text>
 
         <Text style={[styles.message, { color: colors.mutedForeground }]}>
-          Please reload the app to continue.
+          Your money remains with you. AJO CENTRAL records group activity but does not hold or move funds. If you were recording an update, check the latest group activity before trying again.
         </Text>
 
         <Pressable
           onPress={handleRestart}
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+          testID="button-restart-app"
           style={({ pressed }) => [
             styles.button,
             {
@@ -182,6 +193,14 @@ const styles = StyleSheet.create({
     gap: 16,
     width: '100%',
     maxWidth: 600,
+  },
+  iconCircle: {
+    width: 82,
+    height: 82,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 28,
+    borderWidth: 1,
   },
   title: {
     fontSize: 28,
