@@ -108,8 +108,8 @@
 .ajo-section-head h2 { margin:0; }
 .ajo-empty { text-align:center;padding:35px 20px;color:var(--muted); }
 .ajo-empty-icon { margin:0 auto 12px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#eaf2ff;color:var(--green); }
-.ajo-dialog-backdrop { position:fixed;inset:0;background:#14274770;display:grid;place-items:center;padding:18px;z-index:50; }
-.ajo-dialog { background:var(--surface);width:min(100%,480px);padding:24px;border-radius:16px;box-shadow:0 20px 65px #152b4d33; }
+.ajo-dialog-backdrop { position:fixed;inset:0;background:rgba(8,20,44,.74);backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px;z-index:50; }
+.ajo-dialog { background:#fff;color:#142f67;width:min(100%,480px);padding:24px;border:1px solid #c9d8ed;border-radius:16px;box-shadow:0 24px 72px rgba(10,30,69,.28); }
 .ajo-dialog h2 { font:600 24px 'Newsreader',serif; }
 .ajo-dialog p { color:var(--muted);font-size:14px; }
 .ajo-dialog-actions { display:flex;justify-content:flex-end;gap:10px;margin-top:22px; }
@@ -128,9 +128,12 @@
 .ajo-link { color:var(--brand);font-weight:600;text-decoration:underline!important;text-underline-offset:3px; }
 .ajo-link:focus-visible { outline:3px solid #8cb5ff;outline-offset:3px;border-radius:3px; }
 .ajo-footnote { font-size:11px;color:var(--muted);line-height:1.5; }
-.ajo-native-dialog { border:0;padding:0;background:transparent;max-width:min(480px,calc(100vw - 28px));width:100%;overflow:visible; }
-.ajo-native-dialog::backdrop { background:#14274770; }
-.ajo-dialog-inner { background:var(--surface);width:100%;padding:24px;border-radius:16px;box-shadow:0 20px 65px #152b4d33; }
+.ajo-native-dialog { color-scheme:light;border:0;padding:0;background:transparent;color:#142f67;max-width:min(480px,calc(100vw - 28px));width:100%;overflow:visible; }
+.ajo-native-dialog::backdrop { background:rgba(8,20,44,.74);backdrop-filter:blur(3px); }
+.ajo-dialog-inner { position:relative;isolation:isolate;opacity:1;background-color:#fff!important;background-image:none;color:#142f67;width:100%;padding:24px;border:1px solid #c9d8ed;border-radius:18px;box-shadow:0 24px 72px rgba(10,30,69,.28); }
+.ajo-dialog-inner .ajo-notice.error { background-color:#fff0ee;border-color:#e6b8b1;color:#792e2a; }
+.ajo-dialog-inner .ajo-notice.warn { background-color:#fff5dc;border-color:#ead39c;color:#674607; }
+.ajo-dialog-inner .ajo-form-card { background-color:#f3f7fd; }
 .ajo-dialog-inner h2 { font:600 24px 'Newsreader',serif;margin:0 0 12px; }
 .ajo-dialog-inner p { color:var(--muted);font-size:14px;line-height:1.55; }
 .ajo-index { max-height:min(85dvh,760px);overflow-y:auto; }
