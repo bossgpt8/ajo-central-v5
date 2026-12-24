@@ -73,10 +73,40 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <section className="ajo-home-summary" aria-labelledby="home-contribution-summary-title" data-testid="panel-contribution-overview">
+        <div className="ajo-home-summary-top">
+          <div>
+            <span className="ajo-home-summary-kicker"><Coins size={16} /> YOUR CONTRIBUTION OVERVIEW</span>
+            <h2 id="home-contribution-summary-title">How the group book is doing</h2>
+            <p>Contribution dates due up to today, across the groups you can see.</p>
+          </div>
+          <div className="ajo-home-summary-percent">{coverage}% <span>covered</span></div>
+        </div>
+        <div className="ajo-home-summary-amounts">
+          <div><span>Covered so far</span><strong>{formatKobo(coveredToDate)}</strong></div>
+          <span className="ajo-home-summary-of">of</span>
+          <div><span>Expected by today</span><strong>{formatKobo(expectedToDate)}</strong></div>
+        </div>
+        <div
+          className="ajo-home-summary-progress"
+          role="progressbar"
+          aria-label="Contribution coverage"
+          aria-valuenow={Math.min(100, coverage)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <span style={{ width: `${Math.min(100, Math.max(0, coverage))}%` }} />
+        </div>
+        <div className="ajo-home-summary-bottom">
+          <span>Total money recorded <strong>{formatKobo(s.received)}</strong></span>
+          <Link href="/payments" className="ajo-home-summary-link">Review contributions <ArrowRight size={16} /></Link>
+        </div>
+      </section>
+
       <div className="ajo-grid three ajo-dashboard-stats ajo-home-stats">
         <Stat label="Active Ajo groups" value={String(activeGroups)} foot={`${ws.groups.length} groups you can see`} icon={<LayoutGrid size={19} />} testId="stat-active-groups" />
         <Stat label="Current members" value={String(currentMembers)} foot="Active memberships" icon={<Users size={19} />} testId="stat-current-members" />
-        <Stat label="Money received" value={formatKobo(s.received)} foot={`${coverage}% of due amounts covered`} icon={<Coins size={19} />} testId="stat-received" />
+        <Stat label="Overdue amount" value={formatKobo(overdueAmount)} foot={`${overdue.length} contribution dates need follow-up`} icon={<AlertTriangle size={19} />} testId="stat-overdue-amount" />
         {owner && <Stat label="Account requests" value={approvals.isLoading || approvals.error ? '—' : String(approvals.data?.requests.length ?? 0)} foot={approvals.error ? 'Could not check requests' : 'Owner review only'} icon={<ShieldCheck size={19} />} testId="stat-pending-approvals" />}
       </div>
 
@@ -126,11 +156,6 @@ export default function Dashboard() {
               <div className="ajo-row-main"><div className="ajo-row-title">View your report</div><div className="ajo-row-detail">Review collections and payouts from recorded data.</div></div>
               <ArrowRight size={17} />
             </Link>
-          </div>
-          <div className="ajo-home-coverage">
-            <div className="ajo-section-head"><b>Contribution coverage</b><span>{coverage}%</span></div>
-            <div className="ajo-progress" role="progressbar" aria-label="Contribution coverage" aria-valuenow={Math.min(100, coverage)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.min(100, Math.max(0, coverage))}%` }} /></div>
-            <p className="ajo-help">Received against scheduled contributions due to date.</p>
           </div>
         </section>
       </div>

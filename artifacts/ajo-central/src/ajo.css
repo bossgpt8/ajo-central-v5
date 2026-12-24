@@ -899,3 +899,163 @@
   .ajo-app-v5 .ajo-group-overview-metrics > div:nth-child(2n) { border-right: 0; }
   .ajo-app-v5 .ajo-group-overview-metrics > div:last-child { grid-column: 1 / -1; }
 }
+
+/* Clearer collection progress and large, scannable member payment cards. */
+.ajo-app-v5 .ajo-card {
+  border-color: #d5e1f2;
+  box-shadow: 0 7px 22px rgba(28, 63, 119, .07), 0 1px 3px rgba(28, 63, 119, .04);
+}
+.ajo-app-v5 .ajo-home-summary {
+  display: grid;
+  gap: 15px;
+  margin: 16px 0 4px;
+  padding: 21px 24px 17px;
+  border: 1px solid #c8daf5;
+  border-radius: 20px;
+  background: linear-gradient(112deg, #e4efff 0%, #f5f9ff 57%, #edf6ff 100%);
+  box-shadow: 0 8px 23px rgba(30, 72, 138, .08);
+}
+.ajo-home-summary-top,
+.ajo-home-summary-bottom,
+.ajo-home-summary-amounts,
+.ajo-home-summary-top > div:first-child,
+.ajo-home-summary-bottom > span {
+  display: flex;
+  align-items: center;
+}
+.ajo-home-summary-top { justify-content: space-between; gap: 18px; }
+.ajo-home-summary-kicker { display: flex; align-items: center; gap: 7px; color: #2a5ea4; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.ajo-home-summary-top h2 { margin: 7px 0 3px; color: #173d77; font-size: 21px; letter-spacing: -.025em; }
+.ajo-home-summary-top p { margin: 0; color: #536c91; font-size: 14px; line-height: 1.45; }
+.ajo-home-summary-percent { flex: 0 0 auto; color: #1448ad; font-size: 29px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.ajo-home-summary-percent span { color: #536c91; font-size: 13px; font-weight: 700; }
+.ajo-home-summary-amounts { gap: 20px; }
+.ajo-home-summary-amounts > div { display: grid; gap: 4px; min-width: 0; }
+.ajo-home-summary-amounts > div span { color: #50698d; font-size: 12px; font-weight: 700; }
+.ajo-home-summary-amounts > div strong { color: #163d79; font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ajo-home-summary-of { color: #7d90ab; font-size: 13px; }
+.ajo-home-summary-progress { height: 12px; overflow: hidden; border: 1px solid #ccdcf3; border-radius: 999px; background: #d8e5f8; }
+.ajo-home-summary-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1455df, #29a0dd); transition: width .3s ease; }
+.ajo-home-summary-bottom { justify-content: space-between; gap: 12px; color: #536b8e; font-size: 12px; }
+.ajo-home-summary-bottom > span { gap: 7px; flex-wrap: wrap; }
+.ajo-home-summary-bottom strong { color: #274e83; font-variant-numeric: tabular-nums; }
+.ajo-home-summary-link { display: inline-flex; align-items: center; gap: 6px; color: #1452bf; font-weight: 800; text-decoration: none; }
+.ajo-home-summary-link:hover { text-decoration: underline; }
+
+.ajo-payment-toolbar {
+  display: grid;
+  grid-template-columns: minmax(175px, .75fr) minmax(250px, 1.15fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 17px 0 13px;
+  padding: 13px;
+  border: 1px solid #dce6f5;
+  border-radius: 15px;
+  background: #f5f8fe;
+}
+.ajo-payment-sort { display: grid; gap: 6px; color: #3d5b84; font-size: 12px; font-weight: 750; }
+.ajo-payment-sort select,
+.mp-record-sort select,
+.mp-roster-tools select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c8d7eb;
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: #fff;
+  color: #1d426f;
+  font: 600 13px var(--app-font-sans, sans-serif);
+}
+.ajo-payment-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.ajo-payment-filters button {
+  min-height: 44px;
+  border: 1px solid #cbd9eb;
+  border-radius: 11px;
+  padding: 0 13px;
+  color: #405d83;
+  background: #fff;
+  font: 700 12px var(--app-font-sans, sans-serif);
+  cursor: pointer;
+}
+.ajo-payment-filters button:hover { border-color: #7fa6dc; background: #eef5ff; }
+.ajo-payment-filters button.active { color: #fff; border-color: #1555c5; background: #1555c5; }
+.ajo-payment-select-all { display: flex; align-items: center; gap: 8px; min-height: 44px; color: #34577f; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ajo-payment-select-all input,
+.ajo-payment-card-select input { width: 20px; height: 20px; accent-color: #1555c5; cursor: pointer; }
+.ajo-payment-card-list { display: grid; gap: 11px; }
+.ajo-payment-card {
+  display: grid;
+  grid-template-columns: 24px minmax(150px, 1fr) minmax(92px, auto) minmax(130px, auto) minmax(132px, auto);
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid #d8e4f3;
+  border-left: 4px solid #d7e2ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(32, 66, 119, .045);
+}
+.ajo-payment-card.is-due { border-left-color: #d99622; }
+.ajo-payment-card.is-covered { border-left-color: #2d8a5f; background: linear-gradient(100deg, #fbfefc, #fff); }
+.ajo-payment-card.is-waived { border-left-color: #8293a7; background: #f8fafc; }
+.ajo-payment-card-select { display: grid; place-items: center; }
+.ajo-payment-card-person { display: grid; gap: 4px; min-width: 0; }
+.ajo-payment-slot { color: #5c7394; font-size: 11px; font-weight: 750; }
+.ajo-payment-member-name { width: fit-content; max-width: 100%; overflow-wrap: anywhere; color: #183e79; font-size: 16px; font-weight: 800; line-height: 1.25; text-decoration: none; }
+.ajo-payment-member-name:hover { color: #1455df; text-decoration: underline; }
+.ajo-payment-due { color: #607491; font-size: 12px; }
+.ajo-payment-credit { color: #406e5c; font-size: 12px; font-weight: 700; }
+.ajo-payment-card-status { justify-self: start; }
+.ajo-payment-card-amount { display: grid; gap: 4px; min-width: 0; }
+.ajo-payment-card-amount span { color: #647793; font-size: 11px; font-weight: 700; }
+.ajo-payment-card-amount strong { color: #183e79; font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ajo-payment-card-action { min-width: 0; }
+.ajo-payment-card-action .ajo-btn { min-height: 46px; white-space: nowrap; }
+.ajo-payment-card-action .ajo-help { display: block; max-width: 190px; line-height: 1.4; }
+
+@media (max-width: 980px) {
+  .ajo-payment-toolbar { grid-template-columns: minmax(160px, .7fr) minmax(230px, 1.3fr); }
+  .ajo-payment-select-all { grid-column: 1 / -1; }
+  .ajo-payment-card { grid-template-columns: 24px minmax(150px, 1fr) auto minmax(130px, auto); }
+  .ajo-payment-card-action { grid-column: 2 / -1; }
+  .ajo-payment-card-action .ajo-btn { width: 100%; }
+}
+@media (max-width: 700px) {
+  .ajo-app-v5 .ajo-home-summary { gap: 13px; margin-top: 12px; padding: 17px 16px; border-radius: 18px; }
+  .ajo-home-summary-top { align-items: flex-start; }
+  .ajo-home-summary-top h2 { font-size: 19px; }
+  .ajo-home-summary-top p { font-size: 12px; }
+  .ajo-home-summary-percent { font-size: 24px; }
+  .ajo-home-summary-percent span { display: block; font-size: 11px; }
+  .ajo-home-summary-amounts { justify-content: space-between; gap: 12px; }
+  .ajo-home-summary-amounts > div strong { font-size: clamp(17px, 5.1vw, 21px); }
+  .ajo-home-summary-amounts > div span { font-size: 11px; }
+  .ajo-home-summary-bottom { align-items: flex-start; flex-direction: column; font-size: 11px; }
+  .ajo-payment-toolbar { grid-template-columns: 1fr; padding: 11px; }
+  .ajo-payment-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ajo-payment-filters button { padding: 0 7px; font-size: 11px; }
+  .ajo-payment-select-all { grid-column: auto; }
+  .ajo-payment-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-areas:
+      "select person"
+      "status amount"
+      "action action";
+    align-items: start;
+    gap: 11px 9px;
+    padding: 14px 13px;
+    border-radius: 15px;
+  }
+  .ajo-payment-card-select { grid-area: select; padding-top: 4px; }
+  .ajo-payment-card-person { grid-area: person; }
+  .ajo-payment-card-status { grid-area: status; align-self: center; }
+  .ajo-payment-card-amount { grid-area: amount; justify-self: end; text-align: right; }
+  .ajo-payment-card-action { grid-area: action; }
+  .ajo-payment-card-action .ajo-btn { width: 100%; min-height: 48px; }
+  .ajo-payment-member-name { font-size: 16px; }
+  .ajo-payment-due, .ajo-payment-credit { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ajo-home-summary-progress span { transition: none; }
+}

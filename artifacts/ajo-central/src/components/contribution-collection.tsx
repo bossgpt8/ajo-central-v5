@@ -122,6 +122,8 @@ export function GroupContributionCollection({
   const cycle = ws.cycles.find((item) => item.id === cycleId);
   const [pickedDate, setPickedDate] = useState('');
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [memberSort, setMemberSort] = useState<'priority' | 'slot' | 'name'>('priority');
+  const [memberFilter, setMemberFilter] = useState<'all' | 'due' | 'covered'>('all');
   const [choice, setChoice] = useState<'separate' | 'combined'>('separate');
   const [combinedTotal, setCombinedTotal] = useState('');
   const [receivedDate, setReceivedDate] = useState(ws.today);
@@ -158,6 +160,24 @@ export function GroupContributionCollection({
       .sort((a, b) => a.member.slot - b.member.slot || a.member.name.localeCompare(b.member.name));
   }, [date, groupId, cycleId, members, ws.obligations]);
 
+  const visibleRows = useMemo(() => rows
+    .filter(({ obligation }) => memberFilter === 'all'
+      || (memberFilter === 'due' ? isOutstanding(obligation) : !isOutstanding(obligation)))
+    .sort((a, b) => {
+      if (memberSort === 'name') return a.member.name.localeCompare(b.member.name) || a.member.slot - b.member.slot;
+      if (memberSort === 'slot') return a.member.slot - b.member.slot || a.member.name.localeCompare(b.member.name);
+      const priority = (obligation: AjoObligation) => {
+        if (!isOutstanding(obligation)) return 3;
+        if (obligation.dueDate < ws.today) return 0;
+        if (obligation.dueDate === ws.today) return 1;
+        return 2;
+      };
+      return priority(a.obligation) - priority(b.obligation)
+        || a.obligation.dueDate.localeCompare(b.obligation.dueDate)
+        || a.member.slot - b.member.slot
+        || a.member.name.localeCompare(b.member.name);
+    }), [rows, memberFilter, memberSort, ws.today]);
+
   const firstByMember = useMemo(
     () => firstUnpaidByMember(ws.obligations, groupId),
     [ws.obligations, groupId],
@@ -173,6 +193,13 @@ export function GroupContributionCollection({
     && canTargetDate(row.obligation, group.policy.allocation, firstByMember),
   );
   const selectedRows = eligibleRows.filter((row) => selectedMemberIds.includes(row.member.id));
+  const visibleEligibleRows = visibleRows.filter(({ member, obligation }) =>
+    canRecord && isOutstanding(obligation) && !!group
+    && canTargetDate(obligation, group.policy.allocation, firstByMember)
+    && member.status !== 'exited',
+  );
+  const allVisibleSelected = visibleEligibleRows.length > 0
+    && visibleEligibleRows.every(({ member }) => selectedMemberIds.includes(member.id));
   const selectedTotal = selectedRows.reduce(
     (sum, row) => sum + big(row.obligation.amount) - big(row.obligation.covered),
     0n,
@@ -184,6 +211,14 @@ export function GroupContributionCollection({
     setSelectedMemberIds((current) => current.includes(memberId)
       ? current.filter((id) => id !== memberId)
       : [...current, memberId]);
+  };
+
+  const toggleVisibleMembers = (checked: boolean) => {
+    setError('');
+    const visibleIds = new Set(visibleEligibleRows.map(({ member }) => member.id));
+    setSelectedMemberIds((current) => checked
+      ? Array.from(new Set([...current, ...visibleIds]))
+      : current.filter((id) => !visibleIds.has(id)));
   };
 
   const recordSelected = async () => {
@@ -282,22 +317,74 @@ export function GroupContributionCollection({
         <span>Mark paid records a real full receipt for this date after review. For an older unpaid date, the group’s oldest-first rule must be followed. If the member is using existing credit instead of new money, use Apply credit.</span>
       </div>
 
+      {rows.length > 0 && (
+        <div className="ajo-payment-toolbar" data-testid="panel-contribution-controls">
+          <label className="ajo-payment-sort">
+            <span>Sort members</span>
+            <select value={memberSort} onChange={(event) => setMemberSort(event.target.value as 'priority' | 'slot' | 'name')} data-testid="select-contribution-sort">
+              <option value="priority">Payment priority</option>
+              <option value="slot">Collection number</option>
+              <option value="name">Name A to Z</option>
+            </select>
+          </label>
+          <div className="ajo-payment-filters" role="group" aria-label="Filter members by payment status">
+            {([
+              ['all', 'All members'],
+              ['due', 'Still due'],
+              ['covered', 'Paid or waived'],
+            ] as const).map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                className={memberFilter === value ? 'active' : ''}
+                aria-pressed={memberFilter === value}
+                onClick={() => {
+                  setMemberFilter(value);
+                  setSelectedMemberIds([]);
+                  setError('');
+                }}
+                data-testid={`button-contribution-filter-${value}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {canRecord && (
+            <label className="ajo-payment-select-all">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                disabled={!visibleEligibleRows.length}
+                onChange={(event) => toggleVisibleMembers(event.target.checked)}
+                aria-label="Select all eligible members shown"
+                data-testid="checkbox-select-visible-contributions"
+              />
+              <span>Select eligible shown</span>
+            </label>
+          )}
+        </div>
+      )}
+
       {!rows.length ? (
         <Empty title="No members have a contribution on this date" />
+      ) : !visibleRows.length ? (
+        <Empty title="No members match this filter" detail="Choose another payment status above to see more members." />
       ) : (
-        <div className="ajo-table-wrap">
-          <table className="ajo-table" data-testid="table-group-contributions">
-            <thead><tr><th>Select</th><th>Member</th><th>Still needed</th><th>Status</th></tr></thead>
-            <tbody>
-              {rows.map(({ member, obligation }) => {
+        <div className="ajo-payment-card-list" data-testid="table-group-contributions">
+          {visibleRows.map(({ member, obligation }) => {
                 const status = obligationStatus(obligation, ws.today);
                 const outstanding = isOutstanding(obligation);
                 const eligible = !!group && canTargetDate(obligation, group.policy.allocation, firstByMember);
                 const canSelect = canRecord && outstanding && eligible;
                 const remaining = big(obligation.amount) - big(obligation.covered);
+                const paymentCardState = obligation.status === 'waived' ? 'is-waived' : outstanding ? 'is-due' : 'is-covered';
                 return (
-                  <tr key={obligation.id} data-testid={`row-contribution-${obligation.id}`}>
-                    <td data-label="Select">
+                  <article
+                    className={`ajo-payment-card ${paymentCardState}`}
+                    key={obligation.id}
+                    data-testid={`row-contribution-${obligation.id}`}
+                  >
+                    <div className="ajo-payment-card-select">
                       {canRecord && outstanding && (
                         <input
                           type="checkbox"
@@ -308,29 +395,30 @@ export function GroupContributionCollection({
                           data-testid={`checkbox-contribution-${member.id}`}
                         />
                       )}
-                    </td>
-                    <td data-label="Member">
-                      <div className="ajo-contribution-member">
-                        <div>
-                          <Link href={`/members/${member.id}`} className="ajo-row-title" style={{ color: 'var(--brand-dark)' }}>
-                            No. {member.slot} · {member.name}
-                          </Link>
-                          {big(member.credit) > 0n && <div className="ajo-row-detail">Existing credit: {formatKobo(member.credit)}</div>}
-                        </div>
-                        {canSelect
-                          ? <MarkPaidAction groupId={groupId} memberId={member.id} obligation={obligation} blockedMessage={false} />
-                          : canRecord && outstanding && !eligible
-                            ? <span className="ajo-help">Earlier unpaid date first</span>
-                            : null}
-                      </div>
-                    </td>
-                    <td data-label="Still needed" className="money">{formatKobo(remaining > 0n ? remaining : 0n)}</td>
-                    <td data-label="Status"><Status kind={status.kind}>{status.label}</Status></td>
-                  </tr>
+                    </div>
+                    <div className="ajo-payment-card-person">
+                      <span className="ajo-payment-slot">Collection no. {member.slot}</span>
+                      <Link href={`/members/${member.id}`} className="ajo-payment-member-name">
+                        {member.name}
+                      </Link>
+                      <span className="ajo-payment-due">Contribution date · {formatDate(date)}</span>
+                      {big(member.credit) > 0n && <span className="ajo-payment-credit">Existing credit · {formatKobo(member.credit)}</span>}
+                    </div>
+                    <div className="ajo-payment-card-status"><Status kind={status.kind}>{status.label}</Status></div>
+                    <div className="ajo-payment-card-amount">
+                      <span>{outstanding ? 'Still needed' : 'Contribution'}</span>
+                      <strong>{formatKobo(outstanding && remaining > 0n ? remaining : obligation.amount)}</strong>
+                    </div>
+                    <div className="ajo-payment-card-action">
+                      {canSelect
+                        ? <MarkPaidAction groupId={groupId} memberId={member.id} obligation={obligation} blockedMessage={false} />
+                        : canRecord && outstanding && !eligible
+                          ? <span className="ajo-help">Record the earlier unpaid date first.</span>
+                          : null}
+                    </div>
+                  </article>
                 );
               })}
-            </tbody>
-          </table>
         </div>
       )}
       {!canRecord && rows.length > 0 && (

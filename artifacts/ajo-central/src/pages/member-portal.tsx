@@ -273,6 +273,9 @@ export function MemberGroupPage() {
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
   const [successId, setSuccessId] = useState('');
+  const [recordScope, setRecordScope] = useState<'all' | 'mine' | 'others'>('all');
+  const [recordOrder, setRecordOrder] = useState<'newest' | 'oldest'>('newest');
+  const [rosterOrder, setRosterOrder] = useState<'slot' | 'name'>('slot');
   const logout = useLogoutMemberAccount();
   const [, setLocation] = useLocation();
 
@@ -280,6 +283,30 @@ export function MemberGroupPage() {
   const groupContributions = useMemo(() => records.data?.contributions ?? [], [records.data?.contributions]);
   const groupReceipts = useMemo(() => records.data?.receipts ?? [], [records.data?.receipts]);
   const myCorrectionRequests = useMemo(() => records.data?.correctionRequests ?? [], [records.data?.correctionRequests]);
+  const myContributions = useMemo(
+    () => groupContributions.filter((item) => item.memberId === currentMembership?.memberId),
+    [groupContributions, currentMembership?.memberId],
+  );
+  const paidContributionCount = myContributions.filter((item) => item.status === 'paid').length;
+  const unpaidContributionCount = myContributions.length - paidContributionCount;
+  const ownCoverage = myContributions.length ? Math.round((paidContributionCount / myContributions.length) * 100) : 0;
+  const visibleContributions = useMemo(() => groupContributions
+    .filter((item) => recordScope === 'all'
+      || (recordScope === 'mine' ? item.memberId === currentMembership?.memberId : item.memberId !== currentMembership?.memberId))
+    .sort((a, b) => (recordOrder === 'newest' ? -1 : 1) * a.dueDate.localeCompare(b.dueDate)
+      || a.memberName.localeCompare(b.memberName)),
+  [groupContributions, recordScope, recordOrder, currentMembership?.memberId]);
+  const visibleReceipts = useMemo(() => groupReceipts
+    .filter((item) => recordScope === 'all'
+      || (recordScope === 'mine' ? item.memberId === currentMembership?.memberId : item.memberId !== currentMembership?.memberId))
+    .sort((a, b) => (recordOrder === 'newest' ? -1 : 1) * a.date.localeCompare(b.date)
+      || a.memberName.localeCompare(b.memberName)),
+  [groupReceipts, recordScope, recordOrder, currentMembership?.memberId]);
+  const sortedRoster = useMemo(() => [...(records.data?.members ?? [])].sort((a, b) =>
+    rosterOrder === 'name'
+      ? a.name.localeCompare(b.name) || a.slot - b.slot
+      : a.slot - b.slot || a.name.localeCompare(b.name)),
+  [records.data?.members, rosterOrder]);
   const correctionExists = (type: 'contribution' | 'receipt', id: string) => records.data?.correctionRequests.some(item => item.recordType === type && item.recordId === id) ?? false;
   if (session.isLoading) return <MemberFrame><main className="mp-content"><div className="mp-skeleton mp-skeleton-title" /><div className="mp-skeleton mp-skeleton-card" /></main></MemberFrame>;
   if (!session.data?.account) return <Redirect to="/" />;
@@ -311,17 +338,62 @@ export function MemberGroupPage() {
             <h1 data-testid="text-member-group-name">{records.data.group.name}</h1><p>{records.data.group.description || 'Your approved group savings record.'}</p>
             <div className="mp-group-hero-foot"><span><Users size={16} />{records.data.members.length} members</span><span>Contribution amount <b>{currency(records.data.group.contributionAmount)}</b></span></div>
           </section>
+          <section className="mp-person-summary" aria-label="Your contribution progress" data-testid="panel-member-contribution-summary">
+            <div className="mp-person-summary-copy">
+              <span className="mp-section-kicker">YOUR CONTRIBUTIONS</span>
+              <h2>{myContributions.length ? `${paidContributionCount} of ${myContributions.length} dates paid` : 'No contributions posted yet'}</h2>
+              <p>{unpaidContributionCount ? `${unpaidContributionCount} date${unpaidContributionCount === 1 ? '' : 's'} still unpaid in this group.` : myContributions.length ? 'All your recorded contribution dates are paid.' : 'Your contribution records will appear here when the group starts a cycle.'}</p>
+            </div>
+            <div className="mp-person-summary-progress">
+              <div><span>Payment progress</span><b>{ownCoverage}%</b></div>
+              <div className="mp-person-progress" role="progressbar" aria-label="Your contribution payment progress" aria-valuenow={ownCoverage} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${ownCoverage}%` }} />
+              </div>
+            </div>
+            <div className="mp-person-summary-count"><span>Still unpaid</span><b>{unpaidContributionCount}</b></div>
+          </section>
           {error && !reviewTarget && <Notice kind="error" testId="text-correction-error">{error}</Notice>}
           {successId && <Notice kind="success" testId="text-correction-success">Review request sent. Your financial record has not been changed.</Notice>}
+          <div className="mp-record-controls" data-testid="panel-member-record-controls">
+            <div>
+              <span className="mp-record-control-label">Show</span>
+              <div className="mp-record-filter-buttons" role="group" aria-label="Choose whose group records to show">
+                {([
+                  ['all', 'Everyone'],
+                  ['mine', 'My records'],
+                  ['others', 'Other members'],
+                ] as const).map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={recordScope === value ? 'active' : ''}
+                    aria-pressed={recordScope === value}
+                    onClick={() => setRecordScope(value)}
+                    data-testid={`button-member-record-filter-${value}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="mp-record-sort"><span>Order by date</span><select value={recordOrder} onChange={(event) => setRecordOrder(event.target.value as 'newest' | 'oldest')} data-testid="select-member-record-order">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select></label>
+          </div>
           <section className="mp-section mp-record-section">
-            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP CONTRIBUTIONS</span><h2>Payment status by date</h2></div><span className="mp-count-chip">{groupContributions.length} records</span></div>
+            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP CONTRIBUTIONS</span><h2>Payment status by date</h2></div><span className="mp-count-chip">{visibleContributions.length} shown</span></div>
             {groupContributions.length === 0 ? <div className="mp-empty"><span className="mp-empty-icon"><WalletCards size={21} /></span><div><h3>No contribution records yet</h3><p>Contribution dates will appear here when the group starts recording them.</p></div></div> :
-              <div className="mp-record-list">{groupContributions.map(item => <ContributionLine key={item.id} item={item} onReview={requestReview} requested={correctionExists('contribution', item.id) || successId === `contribution:${item.id}`} isOwn={isOwn(item.memberId)} />)}</div>}
+              visibleContributions.length === 0
+                ? <div className="mp-empty"><span className="mp-empty-icon"><CircleHelp size={21} /></span><div><h3>No records in this view</h3><p>Choose Everyone or another filter to see group contribution dates.</p></div></div>
+                : <div className="mp-record-list">{visibleContributions.map(item => <ContributionLine key={item.id} item={item} onReview={requestReview} requested={correctionExists('contribution', item.id) || successId === `contribution:${item.id}`} isOwn={isOwn(item.memberId)} />)}</div>}
           </section>
           <section className="mp-section mp-record-section">
-            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP PAYMENT HISTORY</span><h2>Receipts and updates</h2></div><span className="mp-count-chip">{groupReceipts.length} records</span></div>
+            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP PAYMENT HISTORY</span><h2>Receipts and updates</h2></div><span className="mp-count-chip">{visibleReceipts.length} shown</span></div>
             {groupReceipts.length === 0 ? <div className="mp-empty"><span className="mp-empty-icon"><ReceiptText size={21} /></span><div><h3>No receipts yet</h3><p>Receipts recorded for the group will be kept in this history.</p></div></div> :
-              <div className="mp-record-list">{groupReceipts.map(item => <ReceiptLine key={item.id} item={item} onReview={requestReview} requested={correctionExists('receipt', item.id) || successId === `receipt:${item.id}`} isOwn={isOwn(item.memberId)} />)}</div>}
+              visibleReceipts.length === 0
+                ? <div className="mp-empty"><span className="mp-empty-icon"><CircleHelp size={21} /></span><div><h3>No receipts in this view</h3><p>Choose Everyone or another filter to see group receipts.</p></div></div>
+                : <div className="mp-record-list">{visibleReceipts.map(item => <ReceiptLine key={item.id} item={item} onReview={requestReview} requested={correctionExists('receipt', item.id) || successId === `receipt:${item.id}`} isOwn={isOwn(item.memberId)} />)}</div>}
           </section>
           <section className="mp-section mp-record-section">
             <div className="mp-section-heading"><div><span className="mp-section-kicker">VIEW ONLY</span><h2>Record review requests</h2></div><span className="mp-count-chip">{myCorrectionRequests.length} requests</span></div>
@@ -332,10 +404,12 @@ export function MemberGroupPage() {
               </div>)}</div>}
           </section>
           <section className="mp-section mp-roster-section">
-            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP DIRECTORY</span><h2>Member roster</h2></div><span className="mp-count-chip">{records.data.members.length} members</span></div>
+            <div className="mp-section-heading"><div><span className="mp-section-kicker">GROUP DIRECTORY</span><h2>Member roster</h2></div>
+              <div className="mp-roster-tools"><span className="mp-count-chip">{records.data.members.length} members</span><label><span>Sort by</span><select value={rosterOrder} onChange={(event) => setRosterOrder(event.target.value as 'slot' | 'name')} data-testid="select-member-roster-order"><option value="slot">Collection number</option><option value="name">Name A to Z</option></select></label></div>
+            </div>
             <div className="mp-roster-table" role="table" aria-label="Approved group roster">
               <div className="mp-roster-table-head" role="row"><span>Member</span><span>Phone number</span><span>Collection no.</span></div>
-              {records.data.members.map(member => <div className={`mp-roster-table-row${isOwn(member.memberId) ? ' is-you' : ''}`} role="row" key={member.memberId} data-testid={`row-group-roster-${member.memberId}`}>
+              {sortedRoster.map(member => <div className={`mp-roster-table-row${isOwn(member.memberId) ? ' is-you' : ''}`} role="row" key={member.memberId} data-testid={`row-group-roster-${member.memberId}`}>
                 <span><i>{member.name.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase()}</i>{member.name}{isOwn(member.memberId) && <small>YOU</small>}</span><span>{member.phone}</span><span>{member.slot}</span>
               </div>)}
             </div>
