@@ -419,26 +419,26 @@
   .mp-trust-line { margin-top: 8px; font-size: 10px; }
   .mp-access-index { display: none; }
   .mp-auth-card { padding: 24px 22px; }
-  .ajo-operator-auth .ajo-login-wrap { width: min(100% - 24px, 560px); min-height: auto; margin: 12px auto; border-radius: 16px; }
+  .ajo-operator-auth .ajo-login-wrap { width: 100%; min-height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
   .ajo-operator-auth .ajo-login-wrap { display: flex; flex-direction: column; }
-  .ajo-operator-auth .ajo-operator-side { display: flex; padding: 18px 22px 14px; gap: 0; }
-  .ajo-operator-story { padding: 14px 0 3px; margin: 0; }
-  .ajo-operator-auth .ajo-login-title { font-size: 33px; margin: 9px 0 5px; }
-  .ajo-operator-story > p { font-size: 11px; line-height: 1.45; }
-  .ajo-operator-art { display: block; width: 100%; aspect-ratio: 3.1 / 1; margin-top: 10px; border-radius: 10px; }
-  .ajo-operator-art > span { bottom: 8px; left: 10px; font-size: 9px; }
-  .ajo-operator-auth .ajo-operator-footnote { font-size: 10px !important; margin-top: 8px; }
-  .ajo-operator-auth .ajo-login-form-area { min-height: 0; width: 100%; }
-  .ajo-operator-form-area { padding: 21px 24px 22px; }
-  .ajo-operator-form-kicker { margin-bottom: 12px; }
+  .ajo-operator-auth .ajo-operator-side { display: flex; padding: 18px 22px 16px; gap: 0; }
+  .ajo-operator-story { padding: 13px 0 0; margin: 0; }
+  .ajo-operator-auth .ajo-login-title { font-size: 30px; margin: 10px 0 0; }
+  .ajo-operator-story > p,
+  .ajo-operator-art,
+  .ajo-operator-auth .ajo-operator-footnote { display: none; }
+  .ajo-operator-auth .ajo-login-form-area { min-height: 0; width: 100%; align-items: stretch; justify-content: flex-start; }
+  .ajo-operator-form-area { padding: 20px 22px max(26px, env(safe-area-inset-bottom)); }
+  .ajo-operator-form-kicker { margin-bottom: 17px; }
+  .ajo-operator-auth .ajo-login-card h2 { font-size: 29px !important; }
+  .ajo-member-switch { margin-top: 22px; }
 }
 @media (max-width: 420px) {
   .mp-page-compact .mp-access-layout { padding-top: 16px; gap: 13px; }
   .mp-page-compact .mp-auth-card { padding: 22px 18px; }
   .mp-page-compact .mp-auth-card h2 { font-size: 26px; }
-  .ajo-operator-auth .ajo-login-wrap { width: calc(100% - 16px); margin: 8px auto; }
-  .ajo-operator-auth .ajo-operator-side { padding: 15px 18px 12px; }
-  .ajo-operator-form-area { padding: 18px 18px 19px; }
+  .ajo-operator-auth .ajo-operator-side { padding: 16px 18px 14px; }
+  .ajo-operator-form-area { padding: 18px 18px max(24px, env(safe-area-inset-bottom)); }
   .ajo-operator-auth .ajo-login-card h2 { font-size: 28px !important; }
   .ajo-member-switch { font-size: 10px; }
 }

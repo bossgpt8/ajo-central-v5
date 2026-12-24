@@ -28,7 +28,7 @@ function AuthFrame({ children, note }: { children: ReactNode; note: string }) {
           </Link>
           <div className="ajo-operator-story">
             <div className="ajo-operator-label"><span /> OPERATOR ACCESS</div>
-            <h1 className="ajo-login-title">The group book,<br /><em>in good hands.</em></h1>
+            <h1 className="ajo-login-title">Your group records,<br /><em>in good hands.</em></h1>
             <p>{note}</p>
             <div className="ajo-operator-art">
               <img src={`${basePath}/images/community-hero.jpg`} alt="A Nigerian savings group with a shared naira savings bag" />
@@ -168,8 +168,8 @@ export function SignInPage() {
   };
 
   return (
-    <AuthFrame note="Sign in with the exact email address the owner invited. Verify the email before asking the owner to approve your account.">
-      <AuthCard title="Sign in to your book">
+    <AuthFrame note="Use the email address the owner invited. The owner must approve access after you verify it.">
+      <AuthCard title="Operator sign in">
         <form className="ajo-form" onSubmit={submit} noValidate>
           <Field id="sign-in-email" label="Email address">
             <input id="sign-in-email" data-testid="input-operator-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
