@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Redirect, useLocation, useParams } from 'wouter';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleHelp, Clock3,
@@ -12,6 +12,7 @@ import {
 } from '@workspace/api-client-react';
 import type { MemberCatalogGroup, MemberContribution, MemberReceipt } from '@workspace/api-client-react';
 import { formatDate } from '@/lib/money';
+import { playFailureSound, playSoundEffect, SoundEffectsToggle } from '@/components/sound-effects';
 import './member-portal.css';
 
 function messageOf(error: unknown, fallback = 'We could not complete that request. Please try again.') {
@@ -42,9 +43,12 @@ function MemberMasthead({ name, onLogout }: { name?: string; onLogout?: () => vo
         <span className="mp-brand-mark"><BookOpen size={20} /></span>
         <span><b>AJO CENTRAL</b><small>Member savings book</small></span>
       </Link>
-      {name && <div className="mp-account"><span className="mp-account-name">{name}</span>
-        {onLogout && <button className="mp-icon-button" onClick={onLogout} aria-label="Sign out" data-testid="button-member-logout"><LogOut size={18} /></button>}
-      </div>}
+      <div className="mp-account">
+        <SoundEffectsToggle compact />
+        {name && <><span className="mp-account-name">{name}</span>
+          {onLogout && <button className="mp-icon-button" onClick={onLogout} aria-label="Sign out" data-testid="button-member-logout"><LogOut size={18} /></button>}
+        </>}
+      </div>
     </header>
   );
 }
@@ -86,13 +90,17 @@ export function MemberAccessPage() {
     try {
       const result = await lookup.mutateAsync({ data: { phone: cleanPhone } });
       setMode(result.hasAccount ? 'login' : 'register');
-    } catch (e) { setError(messageOf(e)); }
+    } catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
   const submitLogin = async (event: FormEvent) => {
     event.preventDefault(); setError('');
     if (!/^\d{4}$/.test(pin)) { setError('Your PIN must be four numbers.'); return; }
-    try { await login.mutateAsync({ data: { phone: cleanPhone, pin } }); await session.refetch(); setLocation('/member/groups'); }
-    catch (e) { setError(messageOf(e)); }
+    try {
+      await login.mutateAsync({ data: { phone: cleanPhone, pin } });
+      await session.refetch();
+      playSoundEffect('signin');
+      setLocation('/member/groups');
+    } catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
   const continueRegistration = (event: FormEvent) => {
     event.preventDefault(); setError(''); setSuccess('');
@@ -106,18 +114,20 @@ export function MemberAccessPage() {
     if (pin !== pinConfirmation) { setError('The two PINs do not match.'); return; }
     try {
       const result = await register.mutateAsync({ data: { phone: cleanPhone, name: name.trim(), ...(email.trim() ? { email: email.trim() } : {}), pin, pinConfirmation } });
+      playSoundEffect('saved');
       setSuccess(`${result.message} Sign in with your phone and PIN.`);
       setMode('login'); setPin(''); setPinConfirmation('');
-    } catch (e) { setError(messageOf(e)); }
+    } catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
   const submitReset = async (event: FormEvent) => {
     event.preventDefault(); setError(''); setSuccess('');
     if (!/^\d{4}$/.test(pin) || pin !== pinConfirmation) { setError('Enter matching four-number PINs.'); return; }
     try {
       const result = await reset.mutateAsync({ data: { phone: cleanPhone, resetCode: resetCode.trim(), pin, pinConfirmation } });
+      playSoundEffect('saved');
       setSuccess(`${result.message} Sign in with your phone and new PIN.`);
       setMode('login'); setPin(''); setPinConfirmation(''); setResetCode('');
-    } catch (e) { setError(messageOf(e)); }
+    } catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
 
   return (
@@ -201,8 +211,8 @@ export function MemberGroupsPage() {
   const available = (catalog.data?.groups ?? []).filter(g => !groupIds.has(g.id));
   const apply = async (groupId: string) => {
     setError(''); setAppliedGroup('');
-    try { await join.mutateAsync({ data: { groupId } }); setAppliedGroup(groupId); await catalog.refetch(); }
-    catch (e) { setError(messageOf(e)); }
+    try { await join.mutateAsync({ data: { groupId } }); playSoundEffect('pending'); setAppliedGroup(groupId); await catalog.refetch(); }
+    catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
   const signOut = async () => { await logout.mutateAsync(); await session.refetch(); setLocation('/'); };
 
@@ -267,7 +277,7 @@ export function MemberGroupPage() {
   const groupId = params.id ?? '';
   const session = useGetMemberSession({ query: { queryKey: getGetMemberSessionQueryKey(), retry: false, refetchInterval: 5000 } });
   const currentMembership = session.data?.memberships.find(item => item.groupId === groupId);
-  const records = useGetMemberGroupRecords(groupId, { query: { enabled: !!groupId && !!currentMembership, queryKey: getGetMemberGroupRecordsQueryKey(groupId) } });
+  const records = useGetMemberGroupRecords(groupId, { query: { enabled: !!groupId && !!currentMembership, queryKey: getGetMemberGroupRecordsQueryKey(groupId), refetchInterval: 15_000, refetchOnWindowFocus: true } });
   const createCorrection = useCreateMemberCorrectionRequest();
   const [reviewTarget, setReviewTarget] = useState<{ type: 'contribution' | 'receipt'; id: string } | null>(null);
   const [details, setDetails] = useState('');
@@ -276,8 +286,25 @@ export function MemberGroupPage() {
   const [recordScope, setRecordScope] = useState<'all' | 'mine' | 'others'>('all');
   const [recordOrder, setRecordOrder] = useState<'newest' | 'oldest'>('newest');
   const [rosterOrder, setRosterOrder] = useState<'slot' | 'name'>('slot');
+  const previousFinancialSnapshot = useRef<string | null>(null);
   const logout = useLogoutMemberAccount();
   const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!records.data) return;
+    const snapshot = JSON.stringify([
+      records.data.contributions
+        .map(({ id, amount, paid, status }) => [id, amount, paid, status])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      records.data.receipts
+        .map(({ id, amount, date, kind }) => [id, amount, date, kind])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ]);
+    if (previousFinancialSnapshot.current !== null && previousFinancialSnapshot.current !== snapshot) {
+      playSoundEffect('notification');
+    }
+    previousFinancialSnapshot.current = snapshot;
+  }, [records.data?.contributions, records.data?.receipts]);
 
   const isOwn = (memberId: string) => memberId === currentMembership?.memberId;
   const groupContributions = useMemo(() => records.data?.contributions ?? [], [records.data?.contributions]);
@@ -317,8 +344,9 @@ export function MemberGroupPage() {
     if (details.trim().length < 5) { setError('Please add a little more detail so the owner can review it.'); return; }
     try {
       await createCorrection.mutateAsync({ data: { groupId, recordType: reviewTarget.type, recordId: reviewTarget.id, details: details.trim() } });
+      playSoundEffect('pending');
       setSuccessId(`${reviewTarget.type}:${reviewTarget.id}`); setReviewTarget(null); setDetails(''); await records.refetch();
-    } catch (e) { setError(messageOf(e)); }
+    } catch (e) { playFailureSound(); setError(messageOf(e)); }
   };
   const requestReview = (type: 'contribution' | 'receipt', id: string) => {
     setReviewTarget({ type, id }); setDetails(''); setError('');

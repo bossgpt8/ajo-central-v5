@@ -7,12 +7,23 @@ import {
 } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateTime } from '@/lib/money';
+import { playFailureSound, playSoundEffect } from '@/components/sound-effects';
 
 export type Draft = Omit<AjoCommandInput, 'idempotencyKey' | 'previewId' | 'acknowledgement'>;
 type Opts = { title: string; danger?: boolean };
 type Pending = { cmd: AjoCommandInput; opts: Opts; resolve: (r: AjoCommandResult | null) => void };
 type Phase = 'checking' | 'review' | 'saving' | 'check-failed' | 'save-failed';
 type Runner = (draft: Draft, opts: Opts) => Promise<AjoCommandResult | null>;
+
+const FINANCIAL_REVIEW_ACTIONS = new Set<string>([
+  'create_group', 'update_group', 'delete_group', 'close_group', 'archive_group', 'reopen_group',
+  'pause_group', 'resume_group', 'start_cycle', 'add_member', 'bulk_add_members', 'update_member',
+  'assign_slot', 'suspend_member', 'reactivate_member', 'join_cycle', 'exit_member', 'transfer_member',
+  'change_amount', 'record_receipt', 'bulk_receipts', 'apply_credit', 'correct_allocation',
+  'cancel_receipt', 'record_refund', 'record_payout', 'reverse_payout', 'return_payout',
+  'record_fee', 'credit_settlement', 'waive_debt', 'adjust_obligation', 'unlock_slot',
+  'review_member_correction',
+]);
 
 function couldHaveSavedDespiteError(error: unknown): boolean {
   const status = (error as { status?: number } | null)?.status;
@@ -59,7 +70,9 @@ export function CommandProvider({ children }: { children: ReactNode }) {
     try {
       const pv = await previewRef.current({ data: cmd });
       setPreview(pv); setPhase('review');
+      if (FINANCIAL_REVIEW_ACTIONS.has(cmd.action)) playSoundEffect('preview');
     } catch (e) {
+      playFailureSound();
       setError(errorText(e)); setPhase('check-failed');
     }
   }, []);
@@ -77,6 +90,11 @@ export function CommandProvider({ children }: { children: ReactNode }) {
     setPhase('saving'); setError('');
     try {
       const result = await executeRef.current({ data: { ...pending.cmd, previewId: preview.previewId, acknowledgement: true } });
+      playSoundEffect(
+        pending.cmd.action === 'record_payout' || pending.cmd.action === 'reverse_payout' || pending.cmd.action === 'return_payout'
+          ? 'payout'
+          : 'saved',
+      );
       await qc.invalidateQueries({ queryKey: getGetAjoWorkspaceQueryKey() });
       if (pending.cmd.action === 'approve_firebase_link' || pending.cmd.action === 'reject_firebase_link') {
         await qc.invalidateQueries({ queryKey: getGetAjoIdentityLinksQueryKey() });
@@ -88,7 +106,9 @@ export function CommandProvider({ children }: { children: ReactNode }) {
       pending.resolve(result);
       setPending(null);
     } catch (e) {
-      if (couldHaveSavedDespiteError(e)) setSaveOutcomeUnconfirmed(true);
+      const outcomeUnconfirmed = couldHaveSavedDespiteError(e);
+      if (outcomeUnconfirmed) setSaveOutcomeUnconfirmed(true);
+      playFailureSound(outcomeUnconfirmed);
       setError(errorText(e)); setPhase('save-failed');
     }
   };

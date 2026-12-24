@@ -43,7 +43,7 @@ const configuredDomain = process.env.EXPO_PUBLIC_DOMAIN
   .replace(/\/.*$/, '');
 const serviceUrl = configuredDomain ? `https://${configuredDomain}` : null;
 const serviceOrigin = serviceUrl ? new URL(serviceUrl).origin : null;
-type WebViewHandle = { goBack: () => void; reload: () => void };
+type WebViewHandle = { goBack: () => void; reload: () => void; injectJavaScript: (script: string) => void };
 type AppWebViewProps = {
   ref?: Ref<WebViewHandle>;
   source: { uri: string };
@@ -140,6 +140,7 @@ function App() {
   const styles = useMemo(() => makeStyles(colors), [colors.background, colors.border, colors.foreground, colors.muted, colors.mutedForeground, colors.primary, colors.primaryForeground, colors.secondary, colors.secondaryForeground, colors.radius]);
   const webViewRef = useRef<WebViewHandle>(null);
   const issueRef = useRef<AppIssue>(null);
+  const lastConnectedRef = useRef<boolean | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
   const [opened, setOpened] = useState(false);
   const [webReady, setWebReady] = useState(false);
@@ -175,7 +176,14 @@ function App() {
     const updateConnection = (state: NetworkState) => {
       if (!mounted) return;
       const connected = isOnlineState(state);
+      const previous = lastConnectedRef.current;
+      lastConnectedRef.current = connected;
       setOnline(connected);
+      if (previous !== null && previous !== connected) {
+        webViewRef.current?.injectJavaScript(
+          `window.dispatchEvent(new CustomEvent('ajo-network-status',{detail:{online:${connected}}}));true;`,
+        );
+      }
       if (!connected) {
         setPrioritizedIssue('offline');
       } else {

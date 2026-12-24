@@ -667,3 +667,12 @@
 @media (prefers-reduced-motion: reduce) {
   .mp-person-progress span { transition: none; }
 }
+
+.mp-account { gap: 9px; }
+.mp-account .ajo-sound-toggle { min-height: 38px; padding: 0 9px; font-size: 11px; }
+.mp-account-name { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) {
+  .mp-account { gap: 6px; }
+  .mp-account-name { max-width: 86px; }
+  .mp-account .ajo-sound-toggle { gap: 5px; padding: 0 7px; }
+}

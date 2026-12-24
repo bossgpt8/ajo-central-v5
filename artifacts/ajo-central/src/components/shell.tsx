@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { signOut } from 'firebase/auth';
 import {
@@ -9,9 +9,13 @@ import { WsContext, useWorkspaceQuery } from '@/lib/ws';
 import { can, roleLabel } from '@/lib/access';
 import { CommandProvider, errorText } from '@/components/command';
 import { Modal } from '@/components/ajo';
-import type { AjoUser } from '@workspace/api-client-react';
+import {
+  getGetAjoIdentityLinksQueryKey, getGetAjoMemberReviewQueryKey,
+  useGetAjoIdentityLinks, useGetAjoMemberReview, type AjoUser,
+} from '@workspace/api-client-react';
 import { firebaseAuth, useFirebaseAuth } from '@/lib/firebase-auth';
 import { VerificationNotice } from '@/components/auth-pages';
+import { playSoundEffect, SoundEffectsToggle } from '@/components/sound-effects';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -159,6 +163,44 @@ function addTableLabels(root: ParentNode) {
   });
 }
 
+function RequestSoundMonitor({ owner }: { owner: boolean }) {
+  const approvals = useGetAjoIdentityLinks({
+    query: {
+      enabled: owner,
+      queryKey: getGetAjoIdentityLinksQueryKey(),
+      refetchInterval: owner ? 30_000 : false,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const memberReview = useGetAjoMemberReview({
+    query: {
+      enabled: owner,
+      queryKey: getGetAjoMemberReviewQueryKey(),
+      refetchInterval: owner ? 5_000 : false,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const previousIds = useRef<string[] | null>(null);
+
+  useEffect(() => {
+    if (!owner) {
+      previousIds.current = null;
+      return;
+    }
+    if (!approvals.data || !memberReview.data) return;
+    const currentIds = [
+      ...approvals.data.requests.map((request) => `identity:${request.userId}`),
+      ...memberReview.data.joinRequests.map((request) => `join:${request.id}`),
+      ...memberReview.data.correctionRequests.map((request) => `correction:${request.id}`),
+    ].sort();
+    const previous = previousIds.current;
+    if (previous && currentIds.some((id) => !previous.includes(id))) playSoundEffect('notification');
+    previousIds.current = currentIds;
+  }, [owner, approvals.data, memberReview.data]);
+
+  return null;
+}
+
 export function Shell({ children, variant = 'v5' }: { children: ReactNode; variant?: 'v5' | 'legacy' }) {
   const q = useWorkspaceQuery();
   const [location] = useLocation();
@@ -187,6 +229,7 @@ export function Shell({ children, variant = 'v5' }: { children: ReactNode; varia
 
   return (
     <WsContext.Provider value={ws}>
+      <RequestSoundMonitor owner={user.role === 'owner'} />
       <CommandProvider>
         <div className={`ajo-app ${variant === 'v5' ? 'ajo-app-v5' : 'ajo-app-legacy'}`}>
           <div className="ajo-layout">
@@ -215,6 +258,7 @@ export function Shell({ children, variant = 'v5' }: { children: ReactNode; varia
                 <div className="ajo-top-actions">
                   <span className="ajo-role" data-testid="text-role">{roleLabel(user.role)}</span>
                   {q.isFetching && <span className="ajo-help" aria-live="polite">Updating</span>}
+                  <SoundEffectsToggle />
                   <SignOutButton small />
                 </div>
               </header>

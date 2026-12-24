@@ -5,6 +5,7 @@ import { useWs } from '@/lib/ws';
 import { PERMISSIONS, can, isOwner, roleLabel } from '@/lib/access';
 import { ActionForm, Empty, Field, PageHead, ReasonField, SectionHead, Status } from '@/components/ajo';
 import { useCommand } from '@/components/command';
+import { SoundEffectsToggle } from '@/components/sound-effects';
 
 function StaffForm({ staff, onClose }: { staff?: AjoUser; onClose: () => void }) {
   const ws = useWs();
@@ -190,6 +191,13 @@ export function SettingsPage() {
         ))}
         {err && <div className="ajo-notice error" role="alert">{err}</div>}
         {owner ? <div className="ajo-actions"><button className="ajo-btn" onClick={save} disabled={busy} data-testid="button-save-settings">{busy ? 'Checking...' : 'Check before saving'}</button></div> : <p className="ajo-help">Only the owner can change settings.</p>}
+      </section>
+      <section className="ajo-card ajo-section">
+        <SectionHead title="Sound effects" detail="Short, quiet confirmation sounds for sign-in, saved changes and important notices. No music." />
+        <div className="ajo-list-row">
+          <div><b>Sound confirmations</b><p className="ajo-help">Choose whether this device plays helpful sounds. Your choice stays saved on this device.</p></div>
+          <SoundEffectsToggle />
+        </div>
       </section>
       <section className="ajo-card ajo-section">
         <SectionHead title="Backups" />

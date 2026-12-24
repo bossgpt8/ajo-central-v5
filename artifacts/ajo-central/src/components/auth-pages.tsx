@@ -10,6 +10,7 @@ import { Link, Redirect, useLocation } from 'wouter';
 import { CheckCircle2, LockKeyhole, MailCheck } from 'lucide-react';
 import { Field } from '@/components/ajo';
 import { firebaseAuth, useFirebaseAuth } from '@/lib/firebase-auth';
+import { playFailureSound, playSoundEffect, SoundEffectsToggle } from '@/components/sound-effects';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -37,7 +38,10 @@ function AuthFrame({ children, note }: { children: ReactNode; note: string }) {
           <p className="ajo-footnote ajo-operator-footnote" style={{ fontSize: 13 }}>Owner-controlled access. Email sign-in is for group operators.</p>
         </section>
         <section className="ajo-login-form-area ajo-operator-form-area">
-          <div className="ajo-operator-form-kicker">GROUP OPERATOR <span>·</span> SECURE SIGN-IN</div>
+          <div className="ajo-operator-form-kicker">
+            <span>GROUP OPERATOR <i>·</i> SECURE SIGN-IN</span>
+            <SoundEffectsToggle compact />
+          </div>
           {children}
           <div className="ajo-member-switch">Here to check your own group record? <Link href="/member/sign-in" data-testid="link-member-sign-in">Member phone + PIN sign-in <span aria-hidden="true">→</span></Link></div>
         </section>
@@ -92,8 +96,10 @@ function VerificationNotice() {
     setMessage('');
     try {
       await sendEmailVerification(firebaseAuth.currentUser);
+      playSoundEffect('pending');
       setMessage('A new verification email has been sent.');
     } catch (e) {
+      playFailureSound();
       setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -105,9 +111,10 @@ function VerificationNotice() {
     setError('');
     try {
       const refreshed = await refreshUser();
-      if (refreshed?.emailVerified) setLocation('/dashboard');
+      if (refreshed?.emailVerified) { playSoundEffect('signin'); setLocation('/dashboard'); }
       else setMessage('The address is not verified yet. Open the verification email, then check again.');
     } catch (e) {
+      playFailureSound();
       setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -149,9 +156,11 @@ export function SignInPage() {
     setBusy(true);
     try {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (!credential.user.emailVerified) return;
+      if (!credential.user.emailVerified) { playSoundEffect('pending'); return; }
+      playSoundEffect('signin');
       setLocation('/dashboard');
     } catch (e) {
+      playFailureSound();
       setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -202,7 +211,9 @@ export function SignUpPage() {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await sendEmailVerification(credential.user);
+      playSoundEffect('pending');
     } catch (e) {
+      playFailureSound();
       setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -248,8 +259,10 @@ export function ForgotPasswordPage() {
     setBusy(true);
     try {
       await sendPasswordResetEmail(auth, email.trim());
+      playSoundEffect('pending');
       setSent(true);
     } catch (e) {
+      playFailureSound();
       setError(errorMessage(e));
     } finally {
       setBusy(false);

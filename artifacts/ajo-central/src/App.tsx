@@ -24,6 +24,7 @@ import { FirebaseAuthProvider, useFirebaseAuth } from '@/lib/firebase-auth';
 import { ForgotPasswordPage, SignInPage, SignUpPage, VerificationNotice } from '@/components/auth-pages';
 import { MemberAccessPage, MemberGroupPage, MemberGroupsPage } from '@/pages/member-portal';
 import { MemberReviewPage } from '@/pages/member-review';
+import { SoundEffectsRuntime } from '@/components/sound-effects';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, refetchOnMount: 'always' } },
@@ -128,6 +129,7 @@ function AppRoutes() {
   return (
     <QueryClientProvider client={queryClient}>
       <FirebaseQueryClientCacheInvalidator />
+      <SoundEffectsRuntime />
       <TooltipProvider>
         <RoutedErrorBoundary>
           <Switch>

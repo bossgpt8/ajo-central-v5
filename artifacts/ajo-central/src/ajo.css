@@ -1059,3 +1059,36 @@
 @media (prefers-reduced-motion: reduce) {
   .ajo-home-summary-progress span { transition: none; }
 }
+
+.ajo-sound-toggle {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #cbd9eb;
+  border-radius: 11px;
+  padding: 0 12px;
+  color: #274e7d;
+  background: #f7faff;
+  font: 700 12px/1.2 var(--app-font-sans, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.ajo-sound-toggle.enabled { color: #246344; border-color: #c4dfcd; background: #f0f8f2; }
+.ajo-sound-toggle.disabled { color: #5c6f88; border-color: #d4dce7; background: #f2f5f9; }
+.ajo-sound-toggle:hover { border-color: #8eacd0; }
+.ajo-sound-toggle:focus-visible { outline: 3px solid rgba(35, 102, 209, .38); outline-offset: 2px; }
+.ajo-operator-form-kicker { width: 100%; justify-content: space-between; gap: 10px; }
+.ajo-operator-form-kicker .ajo-sound-toggle { flex: 0 0 auto; font-size: 11px; letter-spacing: 0; }
+.ajo-operator-form-kicker .ajo-sound-toggle span { color: inherit; }
+.ajo-list-row > div:first-child { min-width: 0; flex: 1; }
+.ajo-list-row > div:first-child p { margin: 5px 0 0; }
+
+@media (max-width: 700px) {
+  .ajo-list-row .ajo-sound-toggle { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ajo-sound-toggle { transition: none; }
+}
