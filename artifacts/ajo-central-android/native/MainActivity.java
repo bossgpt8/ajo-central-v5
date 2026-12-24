@@ -79,7 +79,7 @@ public class MainActivity extends BridgeActivity {
             + "<p>Please check your internet connection and try again. AJO CENTRAL records "
             + "group activity; it does not hold or move your money. If you were entering a "
             + "record, check the latest group activity before trying again.</p>"
-            + "<a href='https://ajo-central-v5-lac.vercel.app/'>Try again</a></main></html>";
+            + "<a href='https://jumex-contribution.vercel.app/'>Try again</a></main></html>";
         view.loadDataWithBaseURL(
             "https://localhost/",
             html,

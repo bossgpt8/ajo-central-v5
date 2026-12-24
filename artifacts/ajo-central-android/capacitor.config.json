@@ -3,7 +3,7 @@
   "appName": "AJO CENTRAL",
   "webDir": "www",
   "server": {
-    "allowNavigation": ["ajo-central-v5-lac.vercel.app"],
+    "allowNavigation": ["jumex-contribution.vercel.app"],
     "errorPath": "offline.html"
   },
   "plugins": {
