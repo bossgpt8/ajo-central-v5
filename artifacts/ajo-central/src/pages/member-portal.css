@@ -424,8 +424,9 @@
   .ajo-operator-auth .ajo-operator-side { display: flex; padding: 18px 22px 16px; gap: 0; }
   .ajo-operator-story { padding: 13px 0 0; margin: 0; }
   .ajo-operator-auth .ajo-login-title { font-size: 30px; margin: 10px 0 0; }
-  .ajo-operator-story > p,
-  .ajo-operator-art,
+  .ajo-operator-story > p { display: block; max-width: 480px; margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
+  .ajo-operator-art { display: block; width: 100%; max-width: 480px; aspect-ratio: 2.7 / 1; margin-top: 13px; border-radius: 12px; }
+  .ajo-operator-art > span { left: 11px; bottom: 8px; font-size: 9px; }
   .ajo-operator-auth .ajo-operator-footnote { display: none; }
   .ajo-operator-auth .ajo-login-form-area { min-height: 0; width: 100%; align-items: stretch; justify-content: flex-start; }
   .ajo-operator-form-area { padding: 20px 22px max(26px, env(safe-area-inset-bottom)); }
