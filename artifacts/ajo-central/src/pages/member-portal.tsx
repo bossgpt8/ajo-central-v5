@@ -286,7 +286,7 @@ export function MemberGroupPage() {
   const [recordScope, setRecordScope] = useState<'all' | 'mine' | 'others'>('all');
   const [recordOrder, setRecordOrder] = useState<'newest' | 'oldest'>('newest');
   const [rosterOrder, setRosterOrder] = useState<'slot' | 'name'>('slot');
-  const previousFinancialSnapshot = useRef<string | null>(null);
+  const previousFinancialSnapshot = useRef<{ groupId: string; snapshot: string } | null>(null);
   const logout = useLogoutMemberAccount();
   const [, setLocation] = useLocation();
 
@@ -300,11 +300,12 @@ export function MemberGroupPage() {
         .map(({ id, amount, date, kind }) => [id, amount, date, kind])
         .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     ]);
-    if (previousFinancialSnapshot.current !== null && previousFinancialSnapshot.current !== snapshot) {
+    const previous = previousFinancialSnapshot.current;
+    if (previous?.groupId === groupId && previous.snapshot !== snapshot) {
       playSoundEffect('notification');
     }
-    previousFinancialSnapshot.current = snapshot;
-  }, [records.data?.contributions, records.data?.receipts]);
+    previousFinancialSnapshot.current = { groupId, snapshot };
+  }, [groupId, records.data?.contributions, records.data?.receipts]);
 
   const isOwn = (memberId: string) => memberId === currentMembership?.memberId;
   const groupContributions = useMemo(() => records.data?.contributions ?? [], [records.data?.contributions]);

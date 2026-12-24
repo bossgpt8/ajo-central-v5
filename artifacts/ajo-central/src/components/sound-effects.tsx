@@ -178,8 +178,13 @@ export function SoundEffectsRuntime() {
       playSoundEffect(next ? 'online' : 'offline');
     };
     const onNativeNetwork = (event: Event) => {
-      const detail = (event as CustomEvent<{ online?: boolean }>).detail;
-      if (typeof detail?.online === 'boolean') setOnline(detail.online);
+      const detail = (event as CustomEvent<{ online?: boolean; initial?: boolean }>).detail;
+      if (typeof detail?.online !== 'boolean') return;
+      if (detail.initial) {
+        online = detail.online;
+        return;
+      }
+      setOnline(detail.online);
     };
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);

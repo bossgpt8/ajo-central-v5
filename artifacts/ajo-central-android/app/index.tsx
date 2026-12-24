@@ -179,9 +179,9 @@ function App() {
       const previous = lastConnectedRef.current;
       lastConnectedRef.current = connected;
       setOnline(connected);
-      if (previous !== null && previous !== connected) {
+      if (previous === null || previous !== connected) {
         webViewRef.current?.injectJavaScript(
-          `window.dispatchEvent(new CustomEvent('ajo-network-status',{detail:{online:${connected}}}));true;`,
+          `window.dispatchEvent(new CustomEvent('ajo-network-status',{detail:{online:${connected},initial:${previous === null}}}));true;`,
         );
       }
       if (!connected) {
